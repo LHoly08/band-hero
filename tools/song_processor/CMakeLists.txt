@@ -20,8 +20,9 @@ add_library(song_processor_cpu_nn STATIC
     src/CPU-NN/Softmax.cpp
     src/CPU-NN/Tensor.cpp
     src/CPU-NN/Transpose.cpp
+    src/shared/MNIST.cpp
 )
-target_include_directories(song_processor_cpu_nn PUBLIC include/CPU-NN)
+target_include_directories(song_processor_cpu_nn PUBLIC include/CPU-NN include/shared)
 
 add_library(song_processor_kissfft STATIC
     third_party/kissfft/kiss_fft.c
@@ -59,7 +60,6 @@ if(SONG_PROCESSOR_ENABLE_CUDA)
         src/CUDA-NN/CrossEntropyCuda.cu
         src/CUDA-NN/LinearCuda.cu
         src/CUDA-NN/MatmulCuda.cu
-        src/CUDA-NN/MNIST.cpp
         src/CUDA-NN/MnistCommands.cpp
         src/CUDA-NN/ModelCuda.cu
         src/CUDA-NN/ReLUCuda.cu

@@ -55,21 +55,23 @@ void bh::PlayerSelectState::draw() const noexcept {
     bh::settings_ui::card({620, 300, 680, 480});
     bh::settings_ui::text("PLAYER SETUP", {670, 335}, 21, bh::theme::Primary);
     bh::settings_ui::text("How many players?", {670, 375}, 44);
-    bh::settings_ui::text("Choose 1-4 players to join the band.", {670, 435}, 25,
-         bh::theme::MutedText);
+    bh::settings_ui::text("Choose 1-4 players to join the band.", {670, 435},
+                          25, bh::theme::MutedText);
     bh::settings_ui::choice(DecreaseCount, "<");
     bh::settings_ui::choice(IncreaseCount, ">");
     const std::string count(1, m_playerCount);
     const float countWidth =
         bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(count, 90);
-    bh::settings_ui::text(count, {960 - countWidth / 2, 475}, 90, bh::theme::Highlight);
+    bh::settings_ui::text(count, {960 - countWidth / 2, 475}, 90,
+                          bh::theme::Highlight);
     const std::string caption = m_playerCount == '1'   ? "Solo"
                                 : m_playerCount == '2' ? "Duo"
                                 : m_playerCount == '3' ? "Trio"
                                                        : "Squad";
     const float captionWidth =
         bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(caption, 26);
-    bh::settings_ui::text(caption, {960 - captionWidth / 2, 585}, 26, bh::theme::MutedText);
+    bh::settings_ui::text(caption, {960 - captionWidth / 2, 585}, 26,
+                          bh::theme::MutedText);
     m_nextButton.draw<WHITE, true, 30, bh::TextAlign::Center>();
 
     break;
@@ -80,8 +82,8 @@ void bh::PlayerSelectState::draw() const noexcept {
     const float headingWidth =
         bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(heading, 48);
     bh::settings_ui::text(heading, {960 - headingWidth / 2, 140}, 48);
-    bh::settings_ui::text("Pick an instrument and difficulty for each player.", {620, 210}, 26,
-         bh::theme::MutedText);
+    bh::settings_ui::text("Pick an instrument and difficulty for each player.",
+                          {620, 210}, 26, bh::theme::MutedText);
     m_nextButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
 
     for (std::size_t i = 0; i < m_playerChoices.size(); ++i) {
@@ -96,19 +98,23 @@ void bh::PlayerSelectState::draw() const noexcept {
                                    : m_customInstruments[instrument - 3].name;
 
       bh::settings_ui::card(layout.panel);
-      bh::settings_ui::text("Player " + std::to_string(i + 1), {x + 32, 315}, 32,
-           bh::theme::Primary);
-      bh::settings_ui::text("INSTRUMENT", {x + 32, 365}, 20, bh::theme::MutedText);
+      bh::settings_ui::text("Player " + std::to_string(i + 1), {x + 32, 315},
+                            32, bh::theme::Primary);
+      bh::settings_ui::text("INSTRUMENT", {x + 32, 365}, 20,
+                            bh::theme::MutedText);
       const float nameWidth =
           bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, 32);
       const float nameSize =
           std::min(32.f, 280.f * 32.f / std::max(1.f, nameWidth));
       const float fittedWidth =
-          bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, nameSize);
-      bh::settings_ui::text(name, {x + (340 - fittedWidth) / 2, 510}, nameSize, bh::theme::Text);
+          bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name,
+                                                                 nameSize);
+      bh::settings_ui::text(name, {x + (340 - fittedWidth) / 2, 510}, nameSize,
+                            bh::theme::Text);
       bh::settings_ui::choice(layout.previous, "<");
       bh::settings_ui::choice(layout.next, ">");
-      bh::settings_ui::text("DIFFICULTY", {x + 32, 710}, 20, bh::theme::MutedText);
+      bh::settings_ui::text("DIFFICULTY", {x + 32, 710}, 20,
+                            bh::theme::MutedText);
       bh::settings_ui::choice(layout.difficulty, choice & 1 ? "Easy" : "Hard");
     }
     break;
@@ -126,34 +132,39 @@ void bh::PlayerSelectState::draw() const noexcept {
     bh::settings_ui::card({400, 130, 1120, 780});
     bh::settings_ui::text("SOUNDCHECK", {460, 175}, 21, bh::theme::Primary);
     bh::settings_ui::text("Test your instruments", {460, 220}, 48);
-    bh::settings_ui::text("A quick check before the band takes the stage.", {460, 285}, 25,
-         bh::theme::MutedText);
+    bh::settings_ui::text("A quick check before the band takes the stage.",
+                          {460, 285}, 25, bh::theme::MutedText);
     constexpr const char *labels[]{"1  Connect", "2  Test inputs", "3  Ready"};
     for (int i = 0; i < 3; ++i) {
       const float x = 460 + i * 340.f;
-      bh::settings_ui::panel({x, 345, 320, 12}, i <= stage ? bh::theme::Primary : bh::theme::Border);
+      bh::settings_ui::panel({x, 345, 320, 12}, i <= stage ? bh::theme::Primary
+                                                           : bh::theme::Border);
       const float progress =
           i < stage                  ? 1.f
           : i == stage && ready      ? std::clamp(m_counter / 3.f, 0.f, 1.f)
           : i == stage && stage == 1 ? completedSteps / (3.f * count)
                                      : 0.f;
       if (progress > 0)
-        bh::settings_ui::panel({x, 345, 320 * progress, 12}, bh::theme::Highlight);
+        bh::settings_ui::panel({x, 345, 320 * progress, 12},
+                               bh::theme::Highlight);
       bh::settings_ui::text(labels[i], {x, 380}, 28,
-           i <= stage ? bh::theme::Text : bh::theme::MutedText);
+                            i <= stage ? bh::theme::Text
+                                       : bh::theme::MutedText);
     }
     if (!m_serial.isDeviceOpen()) {
       bh::settings_ui::text(bh::Settings::getSerialPort().empty()
-               ? "No controller port selected"
-               : "Could not open the controller port",
-           {460, 445}, 28, bh::theme::Error);
-      bh::settings_ui::text("Connect your controller, then retry. Choose its port in Settings.",
-           {460, 490}, 23, bh::theme::MutedText);
+                                ? "No controller port selected"
+                                : "Could not open the controller port",
+                            {460, 445}, 28, bh::theme::Error);
+      bh::settings_ui::text(
+          "Connect your controller, then retry. Choose its port in Settings.",
+          {460, 490}, 23, bh::theme::MutedText);
       m_nextButton.draw<WHITE, true, 30, bh::TextAlign::Center>();
     } else {
-      bh::settings_ui::text(ready ? "All instruments passed"
-                 : "Play three distinct notes on each instrument.",
-           {460, 445}, 28, ready ? bh::theme::Highlight : bh::theme::Text);
+      bh::settings_ui::text(
+          ready ? "All instruments passed"
+                : "Play three distinct notes on each instrument.",
+          {460, 445}, 28, ready ? bh::theme::Highlight : bh::theme::Text);
       constexpr const char *prompts[]{"Play the first note",
                                       "Play a different note",
                                       "Play a third distinct note", "Passed"};
@@ -167,25 +178,28 @@ void bh::PlayerSelectState::draw() const noexcept {
                                  : instrument == 2
                                      ? "Drums"
                                      : m_customInstruments[instrument - 3].name;
-        bh::settings_ui::fittedText("P" + std::to_string(i + 1) + "  " + name, {460, y, 310, 28},
-                   26, bh::theme::Text);
+        bh::settings_ui::fittedText("P" + std::to_string(i + 1) + "  " + name,
+                                    {460, y, 310, 28}, 26, bh::theme::Text);
         bh::settings_ui::text(prompts[step], {460, y + 32}, 20,
-             step == 3 ? bh::theme::Highlight : bh::theme::MutedText);
+                              step == 3 ? bh::theme::Highlight
+                                        : bh::theme::MutedText);
         for (int j = 0; j < 3; ++j) {
           const float x = 830 + j * 205.f;
-          bh::settings_ui::panel({x, y + 4, 185, 8},
-                j < step ? bh::theme::Highlight : bh::theme::Border);
+          bh::settings_ui::panel({x, y + 4, 185, 8}, j < step
+                                                         ? bh::theme::Highlight
+                                                         : bh::theme::Border);
           bh::settings_ui::text(steps[j], {x, y + 25}, 22,
-               j < step    ? bh::theme::Highlight
-               : j == step ? bh::theme::Text
-                           : bh::theme::Disabled);
+                                j < step    ? bh::theme::Highlight
+                                : j == step ? bh::theme::Text
+                                            : bh::theme::Disabled);
         }
       }
       if (ready)
-        bh::settings_ui::text("Starting in " +
-                 std::to_string(std::max(1, 3 - static_cast<int>(m_counter))) +
-                 "...",
-             {460, 840}, 25, bh::theme::Highlight);
+        bh::settings_ui::text(
+            "Starting in " +
+                std::to_string(std::max(1, 3 - static_cast<int>(m_counter))) +
+                "...",
+            {460, 840}, 25, bh::theme::Highlight);
     }
     break;
   }
@@ -226,12 +240,14 @@ void bh::PlayerSelectState::update(float dt) noexcept {
         } else if (choice >= 3) {
           const auto &composition = m_customInstruments[choice - 3].composition;
           if (const auto *layout = std::get_if<
-                  bh::InstrumentComposition<bh::InstrumentType::Custom_1>>(&composition)) {
+                  bh::InstrumentComposition<bh::InstrumentType::Custom_1>>(
+                  &composition)) {
             sections = layout->NumberSections;
             bits = layout->NumberBitsSection;
           }
         }
-        const auto presses = m_controllerStates[index].update(state, sections, bits);
+        const auto presses =
+            m_controllerStates[index].update(state, sections, bits);
         auto &notes = m_testNotes[index];
         if (presses != 0 && notes.size() < notes.capacity() &&
             !std::ranges::contains(notes, state)) {
@@ -261,26 +277,26 @@ void bh::PlayerSelectState::update(float dt) noexcept {
       switch (m_playerCount) {
       case '1': {
         m_stack.reset<bh::GameState<1>>(move.operator()<1>(m_players),
-                                   std::move(audioDirectory),
-                                   std::move(m_setList));
+                                        std::move(audioDirectory),
+                                        std::move(m_setList));
         break;
       }
       case '2': {
         m_stack.reset<bh::GameState<2>>(move.operator()<2>(m_players),
-                                   std::move(audioDirectory),
-                                   std::move(m_setList));
+                                        std::move(audioDirectory),
+                                        std::move(m_setList));
         break;
       }
       case '3': {
         m_stack.reset<bh::GameState<3>>(move.operator()<3>(m_players),
-                                   std::move(audioDirectory),
-                                   std::move(m_setList));
+                                        std::move(audioDirectory),
+                                        std::move(m_setList));
         break;
       }
       case '4': {
         m_stack.reset<bh::GameState<4>>(move.operator()<4>(m_players),
-                                   std::move(audioDirectory),
-                                   std::move(m_setList));
+                                        std::move(audioDirectory),
+                                        std::move(m_setList));
         break;
       }
       }
@@ -316,7 +332,7 @@ void bh::PlayerSelectState::events() noexcept {
       auto &choice = m_playerChoices[i];
       const int step = bh::settings_ui::clicked(layout.previous) ? -1
                        : bh::settings_ui::clicked(layout.next)   ? 1
-                                                             : 0;
+                                                                 : 0;
       if (step)
         choice = static_cast<std::uint8_t>(
             (((choice >> 1) + step + count) % count) * 2 + (choice & 1));
@@ -411,10 +427,12 @@ void bh::PlayerSelectState::events() noexcept {
 
           if (playerChoice & 1) {
             m_players[i] = std::make_unique<
-                bh::Player<bh::InstrumentType::Guitar, bh::Difficulty::Easy>>(i, songName);
+                bh::Player<bh::InstrumentType::Guitar, bh::Difficulty::Easy>>(
+                i, songName);
           } else {
             m_players[i] = std::make_unique<
-                bh::Player<bh::InstrumentType::Guitar, bh::Difficulty::Hard>>(i, songName);
+                bh::Player<bh::InstrumentType::Guitar, bh::Difficulty::Hard>>(
+                i, songName);
           }
           break;
         }
@@ -423,10 +441,12 @@ void bh::PlayerSelectState::events() noexcept {
 
           if (playerChoice & 1) {
             m_players[i] = std::make_unique<
-                bh::Player<bh::InstrumentType::Bass, bh::Difficulty::Easy>>(i, songName);
+                bh::Player<bh::InstrumentType::Bass, bh::Difficulty::Easy>>(
+                i, songName);
           } else {
             m_players[i] = std::make_unique<
-                bh::Player<bh::InstrumentType::Bass, bh::Difficulty::Hard>>(i, songName);
+                bh::Player<bh::InstrumentType::Bass, bh::Difficulty::Hard>>(
+                i, songName);
           }
           break;
         }
@@ -435,10 +455,12 @@ void bh::PlayerSelectState::events() noexcept {
 
           if (playerChoice & 1) {
             m_players[i] = std::make_unique<
-                bh::Player<bh::InstrumentType::Drums, bh::Difficulty::Easy>>(i, songName);
+                bh::Player<bh::InstrumentType::Drums, bh::Difficulty::Easy>>(
+                i, songName);
           } else {
             m_players[i] = std::make_unique<
-                bh::Player<bh::InstrumentType::Drums, bh::Difficulty::Hard>>(i, songName);
+                bh::Player<bh::InstrumentType::Drums, bh::Difficulty::Hard>>(
+                i, songName);
           }
           break;
         }
@@ -456,30 +478,32 @@ void bh::PlayerSelectState::events() noexcept {
                     customComposition)) {
               // Holds Custom_1
 
-              m_players[i] = std::make_unique<
-                  bh::Player<bh::InstrumentType::Custom_1, bh::Difficulty::Easy>>(
+              m_players[i] = std::make_unique<bh::Player<
+                  bh::InstrumentType::Custom_1, bh::Difficulty::Easy>>(
                   i, songName, customInstrument.name,
-                  std::get<bh::InstrumentComposition<bh::InstrumentType::Custom_1>>(
+                  std::get<
+                      bh::InstrumentComposition<bh::InstrumentType::Custom_1>>(
                       customComposition));
 
-            } else if (std::holds_alternative<
-                           bh::InstrumentComposition<bh::InstrumentType::Custom_2>>(
-                           customComposition)) {
+            } else if (std::holds_alternative<bh::InstrumentComposition<
+                           bh::InstrumentType::Custom_2>>(customComposition)) {
               // Holds Custom_2
 
-              m_players[i] = std::make_unique<
-                  bh::Player<bh::InstrumentType::Custom_2, bh::Difficulty::Easy>>(
+              m_players[i] = std::make_unique<bh::Player<
+                  bh::InstrumentType::Custom_2, bh::Difficulty::Easy>>(
                   i, songName, customInstrument.name,
-                  std::get<bh::InstrumentComposition<bh::InstrumentType::Custom_2>>(
+                  std::get<
+                      bh::InstrumentComposition<bh::InstrumentType::Custom_2>>(
                       customComposition));
 
             } else {
               // Holds Custom_3
 
-              m_players[i] = std::make_unique<
-                  bh::Player<bh::InstrumentType::Custom_3, bh::Difficulty::Easy>>(
+              m_players[i] = std::make_unique<bh::Player<
+                  bh::InstrumentType::Custom_3, bh::Difficulty::Easy>>(
                   i, songName, customInstrument.name,
-                  std::get<bh::InstrumentComposition<bh::InstrumentType::Custom_3>>(
+                  std::get<
+                      bh::InstrumentComposition<bh::InstrumentType::Custom_3>>(
                       customComposition));
             }
 
@@ -490,30 +514,32 @@ void bh::PlayerSelectState::events() noexcept {
                     customComposition)) {
               // Holds Custom 1
 
-              m_players[i] = std::make_unique<
-                  bh::Player<bh::InstrumentType::Custom_1, bh::Difficulty::Hard>>(
+              m_players[i] = std::make_unique<bh::Player<
+                  bh::InstrumentType::Custom_1, bh::Difficulty::Hard>>(
                   i, songName, customInstrument.name,
-                  std::get<bh::InstrumentComposition<bh::InstrumentType::Custom_1>>(
+                  std::get<
+                      bh::InstrumentComposition<bh::InstrumentType::Custom_1>>(
                       customComposition));
 
-            } else if (std::holds_alternative<
-                           bh::InstrumentComposition<bh::InstrumentType::Custom_2>>(
-                           customComposition)) {
+            } else if (std::holds_alternative<bh::InstrumentComposition<
+                           bh::InstrumentType::Custom_2>>(customComposition)) {
               // Holds Custom 2
 
-              m_players[i] = std::make_unique<
-                  bh::Player<bh::InstrumentType::Custom_2, bh::Difficulty::Hard>>(
+              m_players[i] = std::make_unique<bh::Player<
+                  bh::InstrumentType::Custom_2, bh::Difficulty::Hard>>(
                   i, songName, customInstrument.name,
-                  std::get<bh::InstrumentComposition<bh::InstrumentType::Custom_2>>(
+                  std::get<
+                      bh::InstrumentComposition<bh::InstrumentType::Custom_2>>(
                       customComposition));
 
             } else {
               // Holds Custom 3
 
-              m_players[i] = std::make_unique<
-                  bh::Player<bh::InstrumentType::Custom_3, bh::Difficulty::Hard>>(
+              m_players[i] = std::make_unique<bh::Player<
+                  bh::InstrumentType::Custom_3, bh::Difficulty::Hard>>(
                   i, songName, customInstrument.name,
-                  std::get<bh::InstrumentComposition<bh::InstrumentType::Custom_3>>(
+                  std::get<
+                      bh::InstrumentComposition<bh::InstrumentType::Custom_3>>(
                       customComposition));
             }
           }
@@ -576,7 +602,7 @@ void bh::PlayerSelectState::events() noexcept {
 }
 
 bh::PlayerSelectState::PlayerSelectState(bh::StateStack &stack,
-                                     bh::SetList setList) noexcept
+                                         bh::SetList setList) noexcept
     : bh::State(stack), m_setList(std::move(setList)) {
   m_customInstruments.clear();
   for (const auto &definition : bh::CustomInstrumentStore::list()) {
@@ -585,13 +611,15 @@ bh::PlayerSelectState::PlayerSelectState(bh::StateStack &stack,
     bh::CustomInstrumentComposition instrument;
     instrument.name = definition.name;
     if (definition.kind == bh::CustomKind::Sections) {
-      instrument.composition = bh::InstrumentComposition<bh::InstrumentType::Custom_1>{
-          static_cast<std::uint8_t>(definition.first),
-          static_cast<std::uint8_t>(definition.second)};
+      instrument.composition =
+          bh::InstrumentComposition<bh::InstrumentType::Custom_1>{
+              static_cast<std::uint8_t>(definition.first),
+              static_cast<std::uint8_t>(definition.second)};
     } else if (definition.kind == bh::CustomKind::Bits) {
-      instrument.composition = bh::InstrumentComposition<bh::InstrumentType::Custom_2>{
-          static_cast<std::uint8_t>(definition.first),
-          static_cast<std::uint8_t>(definition.second)};
+      instrument.composition =
+          bh::InstrumentComposition<bh::InstrumentType::Custom_2>{
+              static_cast<std::uint8_t>(definition.first),
+              static_cast<std::uint8_t>(definition.second)};
     } else {
       const std::string stem = definition.path.stem().string();
       unsigned int number{};
@@ -600,8 +628,9 @@ bh::PlayerSelectState::PlayerSelectState(bh::StateStack &stack,
       if (error != std::errc{} || end != stem.data() + stem.size() ||
           number == 0 || number > 65535)
         continue;
-      instrument.composition = bh::InstrumentComposition<bh::InstrumentType::Custom_3>{
-          static_cast<std::uint16_t>(number)};
+      instrument.composition =
+          bh::InstrumentComposition<bh::InstrumentType::Custom_3>{
+              static_cast<std::uint16_t>(number)};
     }
     m_customInstruments.push_back(std::move(instrument));
   }

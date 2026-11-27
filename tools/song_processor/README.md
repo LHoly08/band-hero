@@ -92,6 +92,7 @@ environments, the MNIST dataset, and model checkpoints out of Git.
 | --- | --- |
 | `src/CPU-NN/` and `include/CPU-NN/` | Host tensors, math, and CPU neural network layers |
 | `src/CUDA-NN/` and `include/CUDA-NN/` | CUDA kernels, model, and MNIST commands |
+| `src/shared/` and `include/shared/` | MNIST dataset loading and batching for CPU and CUDA |
 | `src/music/` and `include/music/` | WAV decoding, FFT, spectral flux, and onset detection |
 | `src/main.cpp` | Command-line entry point |
 | `python/` | Demucs stem splitter |
