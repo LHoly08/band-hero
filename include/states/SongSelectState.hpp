@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <filesystem>
 #include <inplace_vector>
 #include <string>
 #include <vector>
@@ -67,6 +68,20 @@ private:
   std::vector<std::string> m_songNames;
   std::size_t m_firstVisibleSong{};
 
+  struct FileEntry {
+    std::filesystem::path path;
+    bool directory;
+  };
+  bool m_pickerOpen{};
+  std::filesystem::path m_folder;
+  std::filesystem::path m_selectedAudioFile;
+  std::vector<FileEntry> m_files;
+  std::size_t m_firstFile{};
+  std::string m_pickerError;
+
+  void browseFolder(const std::filesystem::path &folder);
+  void drawFilePicker() const;
+  void handleFilePicker();
   void refreshSongButtons() noexcept;
 
   static constexpr std::size_t NoSong = static_cast<std::size_t>(-1);

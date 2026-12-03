@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <filesystem>
 
@@ -15,9 +16,120 @@
 #include "ui/Button.hpp"
 #include "ui/Theme.hpp"
 
+#include "ui/settings/Controls.hpp"
+
 namespace bh {
 
-bh::SongSelectState::SongSelectState(bh::StateStack &stack) noexcept : bh::State(stack) {
+namespace {
+constexpr std::size_t VisibleFiles = 8;
+constexpr ::Rectangle CancelButton{1170, 800, 230, 60};
+
+::Rectangle fileRow(std::size_t index) {
+  return {520, 296 + 60.f * index, 880, 56};
+}
+
+bool isAudioFile(const std::filesystem::path &path) {
+  auto extension = path.extension().string();
+  std::ranges::transform(extension, extension.begin(),
+                         [](unsigned char ch) { return std::tolower(ch); });
+  return extension == ".mp3" || extension == ".wav";
+}
+} // namespace
+
+void SongSelectState::browseFolder(const std::filesystem::path &folder) {
+  std::error_code error;
+  std::filesystem::directory_iterator it(folder, error), end;
+  std::vector<FileEntry> files;
+
+  while (!error && it != end) {
+    std::error_code entryError;
+    const bool directory = it->is_directory(entryError);
+    if (directory ||
+        (isAudioFile(it->path()) && it->is_regular_file(entryError)))
+      files.push_back({it->path(), directory});
+    it.increment(error);
+  }
+  if (error) {
+    m_pickerError = "Cannot open folder: " + error.message();
+    return;
+  }
+  std::ranges::sort(files, [](const FileEntry &a, const FileEntry &b) {
+    if (a.directory != b.directory)
+      return a.directory;
+    return a.path < b.path;
+  });
+  m_folder = folder;
+  m_files = std::move(files);
+  m_firstFile = 0;
+  m_pickerError.clear();
+}
+
+void SongSelectState::drawFilePicker() const {
+  namespace ui = bh::settings_ui;
+  ui::panel({0, 0, 1920, 1080}, {0, 0, 0, 180});
+  ui::card({480, 160, 960, 760});
+  ui::text("Choose an MP3 or WAV", {520, 184}, 40);
+  ui::fittedText(m_folder.string(), {520, 248, 880, 38}, 28, theme::MutedText);
+  const std::size_t firstRow = m_folder.has_relative_path() ? 1 : 0;
+  if (firstRow)
+    ui::choice(fileRow(0), "../");
+  for (std::size_t i = 0;
+       i < VisibleFiles - firstRow && m_firstFile + i < m_files.size(); ++i) {
+    const auto &entry = m_files[m_firstFile + i];
+    auto label = entry.path.filename().string();
+    if (entry.directory)
+      label += "/";
+    ui::choice(fileRow(firstRow + i), label);
+  }
+  if (m_files.empty() && m_pickerError.empty())
+    ui::text("No folders or audio files here", {536, fileRow(firstRow).y + 14});
+  ui::choice(CancelButton, "Cancel");
+  if (!m_pickerError.empty())
+    ui::fittedText(m_pickerError, {520, 868, 880, 36}, 26, theme::Text);
+  else if (m_files.size() > VisibleFiles - firstRow)
+    ui::text("Scroll or use arrow keys", {520, 868}, 26);
+}
+
+void SongSelectState::handleFilePicker() {
+  namespace ui = bh::settings_ui;
+  if (ui::clicked(CancelButton) || ::IsKeyPressed(KEY_ESCAPE)) {
+    m_pickerOpen = false;
+    return;
+  }
+  const std::size_t firstRow = m_folder.has_relative_path() ? 1 : 0;
+  if (firstRow && (ui::clicked(fileRow(0)) || ::IsKeyPressed(KEY_BACKSPACE))) {
+    browseFolder(m_folder.parent_path());
+    return;
+  }
+  const auto wheel = ::GetMouseWheelMove();
+  if ((wheel < 0 || ::IsKeyPressed(KEY_DOWN)) &&
+      m_firstFile + (VisibleFiles - firstRow) < m_files.size())
+    ++m_firstFile;
+  else if ((wheel > 0 || ::IsKeyPressed(KEY_UP)) && m_firstFile > 0)
+    --m_firstFile;
+
+  for (std::size_t i = 0;
+       i < VisibleFiles - firstRow && m_firstFile + i < m_files.size(); ++i) {
+    if (!ui::clicked(fileRow(firstRow + i)))
+      continue;
+    const auto &entry = m_files[m_firstFile + i];
+    if (entry.directory) {
+      browseFolder(entry.path);
+    } else {
+      std::error_code error;
+      if (!std::filesystem::is_regular_file(entry.path, error)) {
+        m_pickerError = "File is no longer available";
+        return;
+      }
+      m_selectedAudioFile = entry.path;
+      m_pickerOpen = false;
+    }
+    return;
+  }
+}
+
+bh::SongSelectState::SongSelectState(bh::StateStack &stack) noexcept
+    : bh::State(stack) {
 
   std::error_code error;
   std::filesystem::directory_iterator songs(s_SongsDir, error);
@@ -38,7 +150,8 @@ bh::SongSelectState::SongSelectState(bh::StateStack &stack) noexcept : bh::State
   for (std::size_t i{}; i < visibleCount; ++i) {
     m_songOptions.emplace_back(
         ::Vector2{.x = 30, .y = 110.f * i + 30},
-        ::Rectangle{.x = 0, .y = 0, .width = 360, .height = 100}, m_songNames[i]);
+        ::Rectangle{.x = 0, .y = 0, .width = 360, .height = 100},
+        m_songNames[i]);
   }
 }
 
@@ -60,8 +173,8 @@ void bh::SongSelectState::draw() const noexcept {
     for (std::uint8_t i{}; i < m_selectedSongs.size(); ++i) {
 
       const ::Rectangle row{1530, (110.f * i) + 140.f, 360, 100};
-      bh::ResourceManager::drawSettingsSkin<bh::Textures::UI::Panel>({0, 0, 768, 384},
-                                                             row);
+      bh::ResourceManager::drawSettingsSkin<bh::Textures::UI::Panel>(
+          {0, 0, 768, 384}, row);
 
       const std::uint8_t difficulty =
           (m_selectedDifficulties >> (i * 2)) & 0b11;
@@ -73,7 +186,8 @@ void bh::SongSelectState::draw() const noexcept {
       constexpr float padding = 20.f;
       float fontSize = 40.f;
       const float textWidth =
-          bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, fontSize);
+          bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name,
+                                                                 fontSize);
       const float availableWidth = row.width - 2.f * padding;
       if (textWidth > availableWidth) {
         fontSize *= availableWidth / textWidth;
@@ -101,20 +215,27 @@ void bh::SongSelectState::draw() const noexcept {
     const ::Color color = {
         255, 255, 255,
         static_cast<std::uint8_t>(255 - ((m_fade / TextScreenTime) * 255))};
-    const float x = 960 - (bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(
-                               "Setlist already full!", 40) /
-                           2);
+    const float x =
+        960 - (bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(
+                   "Setlist already full!", 40) /
+               2);
     bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
         "Setlist already full!", {.x = x, .y = 700 + positionY}, 40, color);
   }
 
-  // ResourceManager::drawText();
+  if (!m_selectedAudioFile.empty()) {
+    bh::settings_ui::fittedText("Selected file: " +
+                                    m_selectedAudioFile.string(),
+                                {420, 856, 980, 48}, 30, theme::Text);
+  }
 
   if (m_selectedSong != NoSong) {
     m_hardSongButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
     m_mediumSongButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
     m_easySongButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
   }
+  if (m_pickerOpen)
+    drawFilePicker();
 }
 
 void bh::SongSelectState::update(float dt) noexcept {
@@ -134,6 +255,10 @@ void bh::SongSelectState::update(float dt) noexcept {
 
 void bh::SongSelectState::events() noexcept {
 
+  if (m_pickerOpen) {
+    handleFilePicker();
+    return;
+  }
   const ::Vector2 MousePos{::GetMousePosition()};
   const bool enabled = m_selectedSong != NoSong;
 
@@ -151,7 +276,12 @@ void bh::SongSelectState::events() noexcept {
     m_stack.replace<bh::MainMenuState>();
 
   } else if (addSongClicked) [[unlikely]] {
-    // TODO: Implement the addition of songs with the path to the file
+    std::error_code error;
+    const auto folder =
+        m_folder.empty() ? std::filesystem::current_path(error) : m_folder;
+    browseFolder(folder);
+    m_pickerOpen = true;
+    return;
   } else if (startClicked) [[unlikely]] {
     m_stack.push<bh::PlayerSelectState>(m_setList.clone());
   } else if (removeClicked) [[unlikely]] {
