@@ -2,10 +2,10 @@
 
 #include <concepts>
 #include <cstdint>
+#include <inplace_vector>
 #include <memory>
 #include <queue>
 #include <utility>
-#include <vector>
 
 #include "states/State.hpp"
 
@@ -26,6 +26,8 @@ public:
   ~StateStack() { clear(); }
 
   template <DerivedState S, typename... Args> inline void push(Args &&...args) {
+    contract_assert(m_stack.size() + 1 <= m_stack.capacity());
+
     actions.push(
         {.state = std::make_unique<S>(*this, std::forward<Args>(args)...),
          .type = ActionType::Push});
@@ -43,7 +45,8 @@ public:
   }
 
   // Replace the entire stack without resuming suspended states.
-  template <DerivedState S, typename... Args> inline void reset(Args &&...args) {
+  template <DerivedState S, typename... Args>
+  inline void reset(Args &&...args) {
     actions.push(
         {.state = std::make_unique<S>(*this, std::forward<Args>(args)...),
          .type = ActionType::Reset});
@@ -76,7 +79,7 @@ private:
     None,
   };
 
-  std::vector<std::unique_ptr<bh::State>> m_stack;
+  std::inplace_vector<std::unique_ptr<bh::State>, 3> m_stack;
 
   struct Action {
     std::unique_ptr<bh::State> state{nullptr};

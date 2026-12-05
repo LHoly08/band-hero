@@ -2,6 +2,7 @@
 #include <cctype>
 #include <cstdio>
 #include <filesystem>
+#include <ranges>
 
 #include "states/SongSelectState.hpp"
 
@@ -107,12 +108,12 @@ void SongSelectState::handleFilePicker() {
     ++m_firstFile;
   else if ((wheel > 0 || ::IsKeyPressed(KEY_UP)) && m_firstFile > 0)
     --m_firstFile;
-
-  for (std::size_t i = 0;
-       i < VisibleFiles - firstRow && m_firstFile + i < m_files.size(); ++i) {
+  for (auto [i, entry] : m_files | std::ranges::views::drop(m_firstFile) |
+                             std::ranges::views::take(VisibleFiles - firstRow) |
+                             std::ranges::views::enumerate |
+                             std::ranges::views::as_const) {
     if (!ui::clicked(fileRow(firstRow + i)))
       continue;
-    const auto &entry = m_files[m_firstFile + i];
     if (entry.directory) {
       browseFolder(entry.path);
     } else {
@@ -147,20 +148,22 @@ bh::SongSelectState::SongSelectState(bh::StateStack &stack) noexcept
 
   const auto visibleCount =
       std::min(m_songNames.size(), m_songOptions.capacity());
-  for (std::size_t i{}; i < visibleCount; ++i) {
+
+  for (auto [i, songName] :
+       m_songNames | std::ranges::views::take(visibleCount) |
+           std::ranges::views::enumerate | std::ranges::views::as_const) {
     m_songOptions.emplace_back(
         ::Vector2{.x = 30, .y = 110.f * i + 30},
-        ::Rectangle{.x = 0, .y = 0, .width = 360, .height = 100},
-        m_songNames[i]);
+        ::Rectangle{.x = 0, .y = 0, .width = 360, .height = 100}, songName);
   }
 }
 
 void bh::SongSelectState::refreshSongButtons() noexcept {
   // Scrolling changes only the viewport. Keep the selected song and its stream
   // alive; release button presses so a recycled row cannot select another song.
-  for (std::size_t i{}; i < m_songOptions.size(); ++i) {
-    m_songOptions[i].changeText(m_songNames[m_firstVisibleSong + i]);
-    m_songOptions[i].resetInteraction();
+  for (auto [i, songOption] : std::ranges::views::enumerate(m_songOptions)) {
+    songOption.changeText(m_songNames[m_firstVisibleSong + i]);
+    songOption.resetInteraction();
   }
 }
 
@@ -170,7 +173,8 @@ void bh::SongSelectState::draw() const noexcept {
   m_mainMenuButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
   m_addSongButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
   {
-    for (std::uint8_t i{}; i < m_selectedSongs.size(); ++i) {
+    for (auto [i, name] : std::ranges::views::enumerate(m_selectedSongs) |
+                              std::ranges::views::as_const) {
 
       const ::Rectangle row{1530, (110.f * i) + 140.f, 360, 100};
       bh::ResourceManager::drawSettingsSkin<bh::Textures::UI::Panel>(
@@ -180,7 +184,6 @@ void bh::SongSelectState::draw() const noexcept {
           (m_selectedDifficulties >> (i * 2)) & 0b11;
       bh::ResourceManager::drawImage<bh::Textures::SongInfo::Difficulty>(
           {((difficulty - 1) * 100.f), 0, 100, 100}, {row.x - 100.f, row.y});
-      const std::string &name = m_selectedSongs[i];
 
       // Match the song buttons' padding, vertical alignment and text fitting.
       constexpr float padding = 20.f;
@@ -197,11 +200,12 @@ void bh::SongSelectState::draw() const noexcept {
           fontSize, bh::theme::Text);
     }
   }
-  for (std::size_t i = 0; i < m_songOptions.size(); ++i) {
+  for (auto [i, songOption] : std::ranges::views::enumerate(m_songOptions) |
+                                  std::ranges::views::as_const) {
     if (m_firstVisibleSong + i == m_selectedSong) {
-      m_songOptions[i].draw<bh::theme::Highlight, true>();
+      songOption.draw<bh::theme::Highlight, true>();
     } else {
-      m_songOptions[i].draw<WHITE, true>();
+      songOption.draw<WHITE, true>();
     }
   }
 
@@ -273,7 +277,7 @@ void bh::SongSelectState::events() noexcept {
   const bool easyClicked = m_easySongButton.updateInput(MousePos, enabled);
 
   if (mainMenuClicked) [[unlikely]] {
-    m_stack.replace<bh::MainMenuState>();
+    m_stack.reset<bh::MainMenuState>();
 
   } else if (addSongClicked) [[unlikely]] {
     std::error_code error;
@@ -372,9 +376,8 @@ void bh::SongSelectState::events() noexcept {
     refreshSongButtons();
   }
 
-  for (std::uint8_t i{}; i < m_songOptions.size(); ++i) {
-    auto &songOptionButton = m_songOptions[i];
-
+  for (auto [i, songOptionButton] :
+       std::ranges::views::enumerate(m_songOptions)) {
     const bool clickedOption = songOptionButton.updateInput(MousePos);
 
     if (clickedOption) [[unlikely]] {

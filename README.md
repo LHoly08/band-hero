@@ -12,10 +12,15 @@ CMake fetches raylib 5.5 and Lua 5.4.8 during configuration.
 From the repository root, with the selected compiler available as `g++`:
 
 ```sh
-cmake -S . -B build -DCMAKE_CXX_COMPILER=g++
+cmake -S . -B build -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
 ./build/BandHero
 ```
+
+The GNU build also requires C++26 contracts (`-fcontracts`). Debug builds
+enforce contracts and print the failed predicate and its source location.
+For a release build, use `-DCMAKE_BUILD_TYPE=Release` at configure time.
+GNU builds use the `ignore` contract setting outside Debug.
 
 Run in a graphical session. CMake copies `assets/` beside the executable;
 run from the repository root to keep settings and player saves in one place.
@@ -67,6 +72,14 @@ During gameplay, missing a chart note lowers that player's instrument stem to
 The stem keeps playing in time with the song, and the master volume setting
 still applies.
 
+## Hardware controllers
+
+The [hub](https://github.com/LHoly08/band-hero-hub) forwards wireless
+instruments to one serial port and assigns player IDs in discovery order.
+The [drumkit](https://github.com/LHoly08/band-hero-drumkit) maps wireless
+stick hits to pads at the base. The [guitar](https://github.com/LHoly08/band-hero-guitar)
+and [bass](https://github.com/LHoly08/band-hero-bass) firmware are in development.
+
 ## Controller firmware protocol
 
 Send a complete input state whenever it changes, including releases. Use the
@@ -97,9 +110,9 @@ changes. For independent buttons/drums, only new `0 -> 1` bits are scored.
 Guitar, bass, and Custom 1 use section values: a changed nonzero fret value is
 scored in full, while unchanged strings are ignored. Repeated drum strikes
 must include a release state between presses, even if both packets arrive
-within one game frame. Each update reads four bytes and processes the input
-only when `readBytes()` returns exactly four. Short reads are discarded and
-never combined with a later read. Custom 3 Lua functions receive the new press bits.
+within one game frame. Soundcheck and gameplay each attempt one four-byte read per
+update. A short read is discarded. Losing part of a packet can put later reads
+out of alignment. Custom 3 Lua functions receive the new press bits.
 
 ## Achievements
 

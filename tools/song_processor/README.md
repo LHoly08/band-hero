@@ -10,10 +10,12 @@ Start in `tools/song_processor`. Use CMake 3.31 or newer, Ninja, and a C++23
 compiler with `std::print`. WAV analysis runs on the CPU.
 
 ```powershell
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=OFF
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=OFF -DBUILD_TESTING=OFF
 cmake --build build
-ctest --test-dir build --output-on-failure
 ```
+
+The build commands disable testing because the CTest target references
+`tests/SpectralFluxTest.cpp`, which is missing from this checkout.
 
 ## Split a song
 
@@ -45,7 +47,17 @@ the CPU. The pinned wheel includes its CUDA runtime.
 .\build\song_processor.exe flux "Songs/Bored/Audio/drums.wav" --raw --margin 5
 ```
 
-On Linux, run `./build/song_processor`. The processor averages the WAV channels
+On Linux, run `./build/song_processor`. If a custom GCC installation builds
+the tool but launching it reports a missing `GLIBCXX` version, point the
+loader at that compiler’s runtime for the invocation. Use the same `g++`
+that CMake selected.
+
+```sh
+gcc_libdir=$(dirname "$(g++ -print-file-name=libstdc++.so.6)")
+LD_LIBRARY_PATH="$gcc_libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ./build/song_processor flux "Songs/Bored/Audio/drums.wav"
+```
+
+The processor averages the WAV channels
 to mono and analyzes complete 2048-sample Hann windows with a 512-sample hop.
 The default flux uses log-compressed magnitudes. `--raw` uses linear magnitudes
 and `--margin` raises the onset threshold.
@@ -67,7 +79,7 @@ the CUDA Toolkit available. From `tools/song_processor`, build the CUDA
 version in a separate directory.
 
 ```powershell
-cmake -S . -B build-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=ON
+cmake -S . -B build-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=ON -DBUILD_TESTING=OFF
 cmake --build build-cuda
 ```
 
@@ -96,7 +108,6 @@ environments, the MNIST dataset, and model checkpoints out of Git.
 | `src/music/` and `include/music/` | WAV decoding, FFT, spectral flux, and onset detection |
 | `src/main.cpp` | Command-line entry point |
 | `python/` | Demucs stem splitter |
-| `tests/` | Spectral flux tests |
 | `third_party/` | FFT and WAV decoding dependencies |
 
 ## Third-party code

@@ -2,6 +2,7 @@
 #include <charconv>
 #include <cstdint>
 #include <iostream>
+#include <ranges>
 #include <variant>
 
 #include "states/PlayerSelectState.hpp"
@@ -86,9 +87,11 @@ void bh::PlayerSelectState::draw() const noexcept {
                           {620, 210}, 26, bh::theme::MutedText);
     m_nextButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
 
-    for (std::size_t i = 0; i < m_playerChoices.size(); ++i) {
-      const auto choice = m_playerChoices[i];
+    for (auto [i, choice] : std::ranges::views::enumerate(m_playerChoices) |
+                                std::ranges::views::as_const) {
+
       const int instrument = choice >> 1;
+
       const auto layout = instrumentCard(i, m_playerChoices.size());
       const float x = layout.panel.x;
       const std::string name = instrument == 0   ? "Guitar"
@@ -122,12 +125,15 @@ void bh::PlayerSelectState::draw() const noexcept {
   case Stage::TestingInstruments: {
 
     const auto count = static_cast<std::size_t>(m_playerCount - '0');
+
     const bool ready = std::ranges::all_of(
         m_testNotes | std::views::take(count),
         [](const auto &notes) { return notes.size() == 3; });
     const int stage = !m_serial.isDeviceOpen() ? 0 : ready ? 2 : 1;
     unsigned int completedSteps{};
+
     for (std::size_t i = 0; i < count; ++i)
+
       completedSteps += m_testNotes[i].size();
     bh::settings_ui::card({400, 130, 1120, 780});
     bh::settings_ui::text("SOUNDCHECK", {460, 175}, 21, bh::theme::Primary);
@@ -327,9 +333,9 @@ void bh::PlayerSelectState::events() noexcept {
 
   if (m_stage == Stage::ChoosingInstruments) {
     const int count = 3 + static_cast<int>(m_customInstruments.size());
-    for (std::size_t i = 0; i < m_playerChoices.size(); ++i) {
+
+    for (auto [i, choice] : std::ranges::views::enumerate(m_playerChoices)) {
       const auto layout = instrumentCard(i, m_playerChoices.size());
-      auto &choice = m_playerChoices[i];
       const int step = bh::settings_ui::clicked(layout.previous) ? -1
                        : bh::settings_ui::clicked(layout.next)   ? 1
                                                                  : 0;

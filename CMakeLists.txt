@@ -80,6 +80,14 @@ else()
   target_compile_options(BandHero PRIVATE -Wall -Wextra -Wpedantic -freflection)
 endif()
 
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  target_compile_options(BandHero PRIVATE
+    -fcontracts
+    -fcontract-evaluation-semantic=$<IF:$<CONFIG:Debug>,enforce,ignore>
+  )
+  target_compile_definitions(BandHero PRIVATE BANDHERO_DEBUG_CONTRACTS=$<CONFIG:Debug>)
+endif()
+
 set(ASSETS_SRC "${CMAKE_CURRENT_SOURCE_DIR}/assets")
 set(ASSETS_DEST "$<TARGET_FILE_DIR:BandHero>/assets")
 
