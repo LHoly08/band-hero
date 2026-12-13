@@ -1,11 +1,11 @@
 #if BANDHERO_DEBUG_CONTRACTS
 #include <contracts>
-#include <iostream>
+#include <cstdio>
 #include <meta>
 
 void handle_contract_violation(
     const std::contracts::contract_violation &violation) noexcept {
-  std::cout << "Contract Violated: " << violation.comment() << '\n';
+  std::printf("Contract Violated: %s\n", violation.comment());
 
   auto location = violation.location();
 
@@ -13,10 +13,17 @@ void handle_contract_violation(
                 std::define_static_array(std::meta::members_of(
                     ^^decltype(location),
                     std::meta::access_context::current()))) {
+
     if constexpr (std::meta::is_function(info) && std::meta::is_const(info) &&
                   std::meta::parameters_of(info).empty()) {
-      std::cout << std::meta::identifier_of(info) << ": "
-                << location.[:info:]() << '\n';
+      std::printf("%s: ", std::meta::identifier_of(info).data());
+
+      if constexpr (std::meta::is_same_type(std::meta::return_type_of(info),
+                                            ^^const char *)) {
+        std::printf("%s\n", location.[:info:]());
+      } else {
+        std::printf("%d\n", location.[:info:]());
+      }
     }
   }
 }

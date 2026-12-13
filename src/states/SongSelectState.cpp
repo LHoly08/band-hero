@@ -76,19 +76,25 @@ void SongSelectState::drawFilePicker() const {
     ui::choice(fileRow(0), "../");
   }
 
-  for (auto &&[i, entry] : m_files | std::ranges::views::drop(m_firstFile) | std::ranges::views::take(VisibleFiles - firstRow) | std::ranges::views::enumerate | std::ranges::views::as_const) {
+  for (auto &&[i, entry] :
+       m_files | std::ranges::views::drop(m_firstFile) |
+           std::ranges::views::take(VisibleFiles - firstRow) |
+           std::ranges::views::enumerate | std::ranges::views::as_const) {
     auto label = entry.path.filename().string();
-    if (entry.directory){
-      label += "/";}
+    if (entry.directory) {
+      label += "/";
+    }
     ui::choice(fileRow(firstRow + i), label);
   }
-  if (m_files.empty() && m_pickerError.empty()){
-    ui::text("No folders or audio files here", {536, fileRow(firstRow).y + 14});}
+  if (m_files.empty() && m_pickerError.empty()) {
+    ui::text("No folders or audio files here", {536, fileRow(firstRow).y + 14});
+  }
   ui::choice(CancelButton, "Cancel");
   if (!m_pickerError.empty()) {
-    ui::fittedText(m_pickerError, {520, 868, 880, 36}, 26, theme::Text);}
-  else if (m_files.size() > VisibleFiles - firstRow){
-    ui::text("Scroll or use arrow keys", {520, 868}, 26);}
+    ui::fittedText(m_pickerError, {520, 868, 880, 36}, 26, theme::Text);
+  } else if (m_files.size() > VisibleFiles - firstRow) {
+    ui::text("Scroll or use arrow keys", {520, 868}, 26);
+  }
 }
 
 void SongSelectState::handleFilePicker() {
@@ -108,10 +114,10 @@ void SongSelectState::handleFilePicker() {
     ++m_firstFile;
   else if ((wheel > 0 || ::IsKeyPressed(KEY_UP)) && m_firstFile > 0)
     --m_firstFile;
-  for (auto &&[i, entry] : m_files | std::ranges::views::drop(m_firstFile) |
-                             std::ranges::views::take(VisibleFiles - firstRow) |
-                             std::ranges::views::enumerate |
-                             std::ranges::views::as_const) {
+  for (auto &&[i, entry] :
+       m_files | std::ranges::views::drop(m_firstFile) |
+           std::ranges::views::take(VisibleFiles - firstRow) |
+           std::ranges::views::enumerate | std::ranges::views::as_const) {
     if (!ui::clicked(fileRow(firstRow + i)))
       continue;
     if (entry.directory) {
@@ -174,7 +180,7 @@ void bh::SongSelectState::draw() const noexcept {
   m_addSongButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
   {
     for (auto &&[i, name] : std::ranges::views::enumerate(m_selectedSongs) |
-                              std::ranges::views::as_const) {
+                                std::ranges::views::as_const) {
 
       const ::Rectangle row{1530, (110.f * i) + 140.f, 360, 100};
       bh::ResourceManager::drawSettingsSkin<bh::Textures::UI::Panel>(
@@ -201,7 +207,7 @@ void bh::SongSelectState::draw() const noexcept {
     }
   }
   for (auto &&[i, songOption] : std::ranges::views::enumerate(m_songOptions) |
-                                  std::ranges::views::as_const) {
+                                    std::ranges::views::as_const) {
     if (m_firstVisibleSong + i == m_selectedSong) {
       songOption.draw<bh::theme::Highlight, true>();
     } else {
