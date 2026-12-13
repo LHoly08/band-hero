@@ -87,7 +87,7 @@ void bh::PlayerSelectState::draw() const noexcept {
                           {620, 210}, 26, bh::theme::MutedText);
     m_nextButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
 
-    for (auto [i, choice] : std::ranges::views::enumerate(m_playerChoices) |
+    for (auto &&[i, choice] : std::ranges::views::enumerate(m_playerChoices) |
                                 std::ranges::views::as_const) {
 
       const int instrument = choice >> 1;
@@ -334,7 +334,7 @@ void bh::PlayerSelectState::events() noexcept {
   if (m_stage == Stage::ChoosingInstruments) {
     const int count = 3 + static_cast<int>(m_customInstruments.size());
 
-    for (auto [i, choice] : std::ranges::views::enumerate(m_playerChoices)) {
+    for (auto &&[i, choice] : std::ranges::views::enumerate(m_playerChoices)) {
       const auto layout = instrumentCard(i, m_playerChoices.size());
       const int step = bh::settings_ui::clicked(layout.previous) ? -1
                        : bh::settings_ui::clicked(layout.next)   ? 1
