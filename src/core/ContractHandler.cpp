@@ -14,7 +14,8 @@ void handle_contract_violation(
                     ^^decltype(location),
                     std::meta::access_context::current()))) {
 
-    if constexpr (std::meta::is_function(info) && std::meta::is_const(info) &&
+    if constexpr (std::meta::has_identifier(info) &&
+                  std::meta::is_function(info) && std::meta::is_const(info) &&
                   std::meta::parameters_of(info).empty()) {
       std::printf("%s: ", std::meta::identifier_of(info).data());
 

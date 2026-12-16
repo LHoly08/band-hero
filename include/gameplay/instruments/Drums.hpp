@@ -1,11 +1,12 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
+#include <string>
+#include <utility>
 
 #include "core/Scale.hpp"
-
 #include "config/Settings.hpp"
-
 #include "gameplay/instruments/Instrument.hpp"
 
 namespace bh {
@@ -13,17 +14,13 @@ namespace bh {
 template <bh::Difficulty Dif> struct DrumsComposition;
 
 template <> struct DrumsComposition<bh::Difficulty::Easy> {
-  enum : std::uint8_t {
-    Pedals = 1,
-    DrumsCymbals = 5,
-  };
+  static constexpr std::uint8_t Pedals = 1;
+  static constexpr std::uint8_t DrumsCymbals = 5;
 };
 
 template <> struct DrumsComposition<bh::Difficulty::Hard> {
-  enum : std::uint8_t {
-    Pedals = 2,
-    DrumsCymbals = 7,
-  };
+  static constexpr std::uint8_t Pedals = 2;
+  static constexpr std::uint8_t DrumsCymbals = 7;
 };
 
 template <bh::Difficulty Dif>
@@ -38,7 +35,7 @@ public:
   inline bool getPlay(std::uint32_t playedNote) noexcept override {
 
     playedNote &= [] consteval -> std::uint32_t {
-      std::uint8_t NumberBits = std::min(
+      constexpr std::uint8_t NumberBits = std::min(
           DrumsComposition<Dif>::Pedals + DrumsComposition<Dif>::DrumsCymbals,
           30);
 
@@ -70,10 +67,11 @@ void Drums<Dif>::draw(std::uint32_t startingPositionX) const noexcept {
       if (std::uint8_t playedBit = (note.note >> i) & 1; playedBit)
           [[unlikely]] {
 
-        this->drawNote({.x = static_cast<float>(startingPositionX + i * 50),
-                        .y = static_cast<float>((note.timeStamp - this->m_time) * 5 +
-                                                (bh::OriginalWindowSize.y - 30))},
-                       bh::Settings::getNoteTint(i), note.shape);
+        this->drawNote(
+            {.x = static_cast<float>(startingPositionX + i * 50),
+             .y = static_cast<float>((note.timeStamp - this->m_time) * 5 +
+                                     (bh::OriginalWindowSize.y - 30))},
+            bh::Settings::getNoteTint(i), note.shape);
       }
     }
   }

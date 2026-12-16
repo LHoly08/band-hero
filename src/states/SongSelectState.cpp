@@ -1,22 +1,25 @@
 #include <algorithm>
 #include <cctype>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <meta>
 #include <ranges>
-
-#include "states/SongSelectState.hpp"
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include "raylib.h"
 
+#include "states/SongSelectState.hpp"
 #include "core/ResourceManager.hpp"
 #include "core/StateStack.hpp"
-
 #include "states/MainMenuState.hpp"
 #include "states/PlayerSelectState.hpp"
-
 #include "ui/Button.hpp"
 #include "ui/Theme.hpp"
-
 #include "ui/settings/Controls.hpp"
 
 namespace bh {
@@ -76,10 +79,9 @@ void SongSelectState::drawFilePicker() const {
     ui::choice(fileRow(0), "../");
   }
 
-  for (auto &&[i, entry] :
-       m_files | std::ranges::views::drop(m_firstFile) |
-           std::ranges::views::take(VisibleFiles - firstRow) |
-           std::ranges::views::enumerate | std::ranges::views::as_const) {
+  for (auto &&[i, entry] : m_files | std::views::drop(m_firstFile) |
+                               std::views::take(VisibleFiles - firstRow) |
+                               std::views::as_const | std::views::enumerate) {
     auto label = entry.path.filename().string();
     if (entry.directory) {
       label += "/";
@@ -114,10 +116,9 @@ void SongSelectState::handleFilePicker() {
     ++m_firstFile;
   else if ((wheel > 0 || ::IsKeyPressed(KEY_UP)) && m_firstFile > 0)
     --m_firstFile;
-  for (auto &&[i, entry] :
-       m_files | std::ranges::views::drop(m_firstFile) |
-           std::ranges::views::take(VisibleFiles - firstRow) |
-           std::ranges::views::enumerate | std::ranges::views::as_const) {
+  for (auto &&[i, entry] : m_files | std::views::drop(m_firstFile) |
+                               std::views::take(VisibleFiles - firstRow) |
+                               std::views::as_const | std::views::enumerate) {
     if (!ui::clicked(fileRow(firstRow + i)))
       continue;
     if (entry.directory) {
@@ -155,9 +156,9 @@ bh::SongSelectState::SongSelectState(bh::StateStack &stack) noexcept
   const auto visibleCount =
       std::min(m_songNames.size(), m_songOptions.capacity());
 
-  for (auto &&[i, songName] :
-       m_songNames | std::ranges::views::take(visibleCount) |
-           std::ranges::views::enumerate | std::ranges::views::as_const) {
+  for (auto &&[i, songName] : m_songNames | std::views::take(visibleCount) |
+                                  std::views::as_const |
+                                  std::views::enumerate) {
     m_songOptions.emplace_back(
         ::Vector2{.x = 30, .y = 110.f * i + 30},
         ::Rectangle{.x = 0, .y = 0, .width = 360, .height = 100}, songName);
@@ -167,7 +168,7 @@ bh::SongSelectState::SongSelectState(bh::StateStack &stack) noexcept
 void bh::SongSelectState::refreshSongButtons() noexcept {
   // Scrolling changes only the viewport. Keep the selected song and its stream
   // alive; release button presses so a recycled row cannot select another song.
-  for (auto &&[i, songOption] : std::ranges::views::enumerate(m_songOptions)) {
+  for (auto &&[i, songOption] : std::views::enumerate(m_songOptions)) {
     songOption.changeText(m_songNames[m_firstVisibleSong + i]);
     songOption.resetInteraction();
   }
@@ -179,8 +180,8 @@ void bh::SongSelectState::draw() const noexcept {
   m_mainMenuButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
   m_addSongButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
   {
-    for (auto &&[i, name] : std::ranges::views::enumerate(m_selectedSongs) |
-                                std::ranges::views::as_const) {
+    for (auto &&[i, name] :
+         std::views::as_const(m_selectedSongs) | std::views::enumerate) {
 
       const ::Rectangle row{1530, (110.f * i) + 140.f, 360, 100};
       bh::ResourceManager::drawSettingsSkin<bh::Textures::UI::Panel>(
@@ -192,22 +193,22 @@ void bh::SongSelectState::draw() const noexcept {
           {((difficulty - 1) * 100.f), 0, 100, 100}, {row.x - 100.f, row.y});
 
       // Match the song buttons' padding, vertical alignment and text fitting.
-      constexpr float padding = 20.f;
+      constexpr float Padding = 20.f;
       float fontSize = 40.f;
       const float textWidth =
           bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name,
                                                                  fontSize);
-      const float availableWidth = row.width - 2.f * padding;
+      const float availableWidth = row.width - 2.f * Padding;
       if (textWidth > availableWidth) {
         fontSize *= availableWidth / textWidth;
       }
       bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
-          name, {row.x + padding, row.y + (row.height - fontSize) / 2.f},
+          name, {row.x + Padding, row.y + (row.height - fontSize) / 2.f},
           fontSize, bh::theme::Text);
     }
   }
-  for (auto &&[i, songOption] : std::ranges::views::enumerate(m_songOptions) |
-                                    std::ranges::views::as_const) {
+  for (auto &&[i, songOption] :
+       std::views::as_const(m_songOptions) | std::views::enumerate) {
     if (m_firstVisibleSong + i == m_selectedSong) {
       songOption.draw<bh::theme::Highlight, true>();
     } else {
@@ -244,8 +245,9 @@ void bh::SongSelectState::draw() const noexcept {
     m_mediumSongButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
     m_easySongButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
   }
-  if (m_pickerOpen)
+  if (m_pickerOpen) {
     drawFilePicker();
+  }
 }
 
 void bh::SongSelectState::update(float dt) noexcept {
@@ -269,18 +271,18 @@ void bh::SongSelectState::events() noexcept {
     handleFilePicker();
     return;
   }
-  const ::Vector2 MousePos{::GetMousePosition()};
+  const ::Vector2 mousePos{::GetMousePosition()};
   const bool enabled = m_selectedSong != NoSong;
 
-  const bool mainMenuClicked = m_mainMenuButton.updateInput(MousePos);
-  const bool addSongClicked = m_addSongButton.updateInput(MousePos);
+  const bool mainMenuClicked = m_mainMenuButton.updateInput(mousePos);
+  const bool addSongClicked = m_addSongButton.updateInput(mousePos);
   const bool startClicked =
-      m_startButton.updateInput(MousePos, !m_setList.empty());
+      m_startButton.updateInput(mousePos, !m_setList.empty());
   const bool removeClicked =
-      m_removeButton.updateInput(MousePos, !m_setList.empty());
-  const bool hardClicked = m_hardSongButton.updateInput(MousePos, enabled);
-  const bool mediumClicked = m_mediumSongButton.updateInput(MousePos, enabled);
-  const bool easyClicked = m_easySongButton.updateInput(MousePos, enabled);
+      m_removeButton.updateInput(mousePos, !m_setList.empty());
+  const bool hardClicked = m_hardSongButton.updateInput(mousePos, enabled);
+  const bool mediumClicked = m_mediumSongButton.updateInput(mousePos, enabled);
+  const bool easyClicked = m_easySongButton.updateInput(mousePos, enabled);
 
   if (mainMenuClicked) [[unlikely]] {
     m_stack.reset<bh::MainMenuState>();
@@ -307,13 +309,18 @@ void bh::SongSelectState::events() noexcept {
 
     constexpr auto getButtonDifficulty =
         [](std::meta::info metaIdentifier) consteval -> auto {
+      if (!std::meta::has_identifier(metaIdentifier)) {
+        throw "Difficulty button needs an identifier";
+      }
       const std::string_view identifier =
           std::meta::identifier_of(metaIdentifier);
       std::string difficulty{'/'};
 
-      for (auto it = identifier.begin();
-           it != identifier.end() && !(*it >= 'A' && *it <= 'Z'); ++it) {
-        difficulty += *it;
+      for (const auto &letter :
+           identifier | std::views::take_while([](char c) static -> bool {
+             return !(c >= 'A' && c <= 'Z');
+           })) {
+        difficulty += letter;
       }
       difficulty.at(1) = difficulty.at(1) - 32;
       difficulty += '/';
@@ -382,9 +389,8 @@ void bh::SongSelectState::events() noexcept {
     refreshSongButtons();
   }
 
-  for (auto &&[i, songOptionButton] :
-       std::ranges::views::enumerate(m_songOptions)) {
-    const bool clickedOption = songOptionButton.updateInput(MousePos);
+  for (auto &&[i, songOptionButton] : std::views::enumerate(m_songOptions)) {
+    const bool clickedOption = songOptionButton.updateInput(mousePos);
 
     if (clickedOption) [[unlikely]] {
 

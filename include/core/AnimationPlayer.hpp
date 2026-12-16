@@ -27,17 +27,18 @@ public:
   void play() noexcept { m_playing = true; }
   void pause() noexcept { m_playing = false; }
   void reset() noexcept;
-  int frame() const noexcept { return m_frame; }
-  bool isPlaying() const noexcept { return m_playing; }
-  int nextFrame() const noexcept;
-  float frameBlend() const noexcept;
+  [[nodiscard]] int frame() const noexcept { return m_frame; }
+  [[nodiscard]] bool isPlaying() const noexcept { return m_playing; }
+  [[nodiscard]] int nextFrame() const noexcept;
+  [[nodiscard]] float frameBlend() const noexcept;
 
-  ::Rectangle sourceRectangle(::Texture2D texture) const noexcept;
+  [[nodiscard]] ::Rectangle sourceRectangle(::Texture2D texture) const noexcept;
   void draw(::Texture2D texture, const ::Rectangle &destination,
             ::Color tint = WHITE, float rotation = 0.f) const noexcept;
 
 private:
-  ::Rectangle sourceRectangle(::Texture2D texture, int frame) const noexcept;
+  [[nodiscard]] ::Rectangle sourceRectangle(::Texture2D texture,
+                                            int frame) const noexcept;
   Clip m_clip{};
   double m_frameTime{};
   int m_frame{};

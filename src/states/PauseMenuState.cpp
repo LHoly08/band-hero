@@ -1,15 +1,13 @@
-#include "states/PauseMenuState.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <string_view>
 
 #include "raylib.h"
 
+#include "states/PauseMenuState.hpp"
 #include "core/StateStack.hpp"
-
 #include "states/MainMenuState.hpp"
-
 #include "ui/Button.hpp"
 #include "ui/Theme.hpp"
 
@@ -20,28 +18,29 @@ constexpr float ResumeDelay = 3.f;
 
 void bh::PauseMenuState::draw() const noexcept {
   bh::ResourceManager::drawSettingsSkin<bh::Textures::UI::Panel>(
-    {0, 0, 768, 384}, {570, 410, 780, 260}
-  );
+      {0, 0, 768, 384}, {570, 410, 780, 260});
 
   if (m_clicked) {
     const auto centeredText = [](std::string_view text, float y, float size,
                                  ::Color color) {
-      const float width = bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(text, size);
-      bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(text, {960 - width / 2, y},
-                                                 size, color);
+      const float width =
+          bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(text, size);
+      bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
+          text, {960 - width / 2, y}, size, color);
     };
     const float remaining = std::max(0.f, ResumeDelay - m_delay);
-    const int seconds = std::clamp(static_cast<int>(std::ceil(remaining)), 1, 3);
+    const int seconds =
+        std::clamp(static_cast<int>(std::ceil(remaining)), 1, 3);
     centeredText("RESUMING", 435, 26, bh::theme::Text);
     centeredText(std::to_string(seconds), 475, 100, bh::theme::Highlight);
     const auto position = bh::scaledSize(::Vector2{710, 610});
     const auto size = bh::scaledSize(::Vector2{500, 10});
     ::DrawRectangleRounded({position.x, position.y, size.x, size.y}, 1.f, 12,
-                         bh::theme::Border);
+                           bh::theme::Border);
     if (remaining > 0.f) {
-      ::DrawRectangleRounded({position.x, position.y,
-                            size.x * remaining / ResumeDelay, size.y},
-                           1.f, 12, bh::theme::Highlight);
+      ::DrawRectangleRounded(
+          {position.x, position.y, size.x * remaining / ResumeDelay, size.y},
+          1.f, 12, bh::theme::Highlight);
     }
     centeredText("Press Esc to stay paused", 637, 18, bh::theme::MutedText);
     return;
@@ -53,7 +52,8 @@ void bh::PauseMenuState::draw() const noexcept {
 }
 
 void bh::PauseMenuState::update(float dt) noexcept {
-  if (!m_clicked) return;
+  if (!m_clicked)
+    return;
   m_delay += dt;
   if (m_delay >= ResumeDelay) [[unlikely]] {
 
@@ -72,11 +72,11 @@ void bh::PauseMenuState::events() noexcept {
     return;
   }
 
-  const ::Vector2 MousePos = ::GetMousePosition();
+  const ::Vector2 mousePos = ::GetMousePosition();
 
-  const bool continueClicked = m_continueButton.updateInput(MousePos);
-  const bool quitClicked = m_quitButton.updateInput(MousePos);
-  const bool mainMenuClicked = m_mainMenuButton.updateInput(MousePos);
+  const bool continueClicked = m_continueButton.updateInput(mousePos);
+  const bool quitClicked = m_quitButton.updateInput(mousePos);
+  const bool mainMenuClicked = m_mainMenuButton.updateInput(mousePos);
 
   if (continueClicked || ::IsKeyPressed(::KEY_ESCAPE)) [[unlikely]] {
 

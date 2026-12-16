@@ -4,7 +4,10 @@
 #include <cassert>
 #include <cstdint>
 #include <memory>
+#include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 #include "raylib.h"
 
@@ -13,7 +16,6 @@
 #include "gameplay/instruments/Drums.hpp"
 #include "gameplay/instruments/Guitar.hpp"
 #include "gameplay/instruments/Instrument.hpp"
-
 #include "medals/AchievementsManager.hpp"
 #include "serial/ControllerInput.hpp"
 
@@ -52,15 +54,18 @@ protected:
 
 template <bh::InstrumentType Type, bh::Difficulty Dif> struct InstrumentFor;
 
-template <bh::Difficulty Dif> struct InstrumentFor<bh::InstrumentType::Bass, Dif> {
+template <bh::Difficulty Dif>
+struct InstrumentFor<bh::InstrumentType::Bass, Dif> {
   using type = bh::Bass<Dif>;
 };
 
-template <bh::Difficulty Dif> struct InstrumentFor<bh::InstrumentType::Guitar, Dif> {
+template <bh::Difficulty Dif>
+struct InstrumentFor<bh::InstrumentType::Guitar, Dif> {
   using type = bh::Guitar<Dif>;
 };
 
-template <bh::Difficulty Dif> struct InstrumentFor<bh::InstrumentType::Drums, Dif> {
+template <bh::Difficulty Dif>
+struct InstrumentFor<bh::InstrumentType::Drums, Dif> {
   using type = bh::Drums<Dif>;
 };
 
@@ -76,7 +81,7 @@ using InstrumentFor_t = typename InstrumentFor<Type, Dif>::type;
 template <bh::InstrumentType Type, bh::Difficulty Dif>
 class Player final : public PlayerBase {
 public:
-  template <typename... Args> Player(std::uint32_t id, Args &&...args);
+  template <typename... Args> Player(std::uint8_t id, Args &&...args);
   ~Player() override = default;
   Player(const Player &) = delete;
   Player &operator=(const Player &) = delete;
@@ -90,10 +95,12 @@ public:
   inline void play(std::uint32_t notePlayed) noexcept override {
     std::uint32_t presses{};
     if constexpr (Type == bh::InstrumentType::Bass) {
-      presses = m_controllerState.update(notePlayed, bh::BassComposition<Dif>::Strings,
+      presses = m_controllerState.update(notePlayed,
+                                         bh::BassComposition<Dif>::Strings,
                                          bh::BassComposition<Dif>::FretBits);
     } else if constexpr (Type == bh::InstrumentType::Guitar) {
-      presses = m_controllerState.update(notePlayed, bh::GuitarComposition<Dif>::Strings,
+      presses = m_controllerState.update(notePlayed,
+                                         bh::GuitarComposition<Dif>::Strings,
                                          bh::GuitarComposition<Dif>::FretBits);
     } else if constexpr (Type == bh::InstrumentType::Custom_1) {
       const auto composition = m_instrument.getComposition();
@@ -111,7 +118,7 @@ public:
   }
 
   inline void draw() const noexcept override {
-    m_instrument.draw((bh::OriginalWindowSize.x / PlayerCount) * id);
+    m_instrument.draw((bh::OriginalWindowSize.x / PlayerCount) * m_id);
   }
 
   inline void update(float dt) override { m_instrument.update(dt); }
@@ -132,11 +139,11 @@ public:
   }
   inline std::unique_ptr<PlayerBase> changeSong(std::string songPath) override {
     if constexpr (bh::CustomType<Type>) {
-      return std::make_unique<Player<Type, Dif>>(id, std::move(songPath),
+      return std::make_unique<Player<Type, Dif>>(m_id, std::move(songPath),
                                                  m_instrument.getName(),
                                                  m_instrument.getComposition());
     } else {
-      return std::make_unique<Player<Type, Dif>>(id, std::move(songPath));
+      return std::make_unique<Player<Type, Dif>>(m_id, std::move(songPath));
     }
   }
   std::vector<bh::Achievements> getUnlockedAchievements() override;
@@ -156,7 +163,7 @@ public:
   }
 
 private:
-  const std::uint32_t id;
+  const std::uint8_t m_id;
 
   std::uint32_t m_passedNotes{};
   bh::ControllerState m_controllerState;
@@ -165,8 +172,8 @@ private:
 
 template <bh::InstrumentType Type, bh::Difficulty Dif>
 template <typename... Args>
-Player<Type, Dif>::Player(std::uint32_t id, Args &&...args)
-    : id(id), m_instrument(m_passedNotes, std::forward<Args>(args)...) {}
+Player<Type, Dif>::Player(std::uint8_t id, Args &&...args)
+    : m_id(id), m_instrument(m_passedNotes, std::forward<Args>(args)...) {}
 
 template <bh::InstrumentType Type, bh::Difficulty Dif>
 std::vector<bh::Achievements> Player<Type, Dif>::getUnlockedAchievements() {
@@ -176,7 +183,7 @@ std::vector<bh::Achievements> Player<Type, Dif>::getUnlockedAchievements() {
   }
   earned.push_back(bh::Achievements::FirstGig);
   earned.push_back(Dif == bh::Difficulty::Hard ? bh::Achievements::Hard
-                                          : bh::Achievements::Easy);
+                                               : bh::Achievements::Easy);
 
   const bool allHit = getLoadedNoteCount() == getHitNoteCount();
   const bool full = allHit && !m_instrument.hadIncorrectInput();
@@ -193,9 +200,10 @@ std::vector<bh::Achievements> Player<Type, Dif>::getUnlockedAchievements() {
   }
 
   constexpr std::array<bh::Achievements, 3> InstrumentAchievements{
-      bh::Achievements::Bass, bh::Achievements::Drums, bh::Achievements::Guitar};
+      bh::Achievements::Bass, bh::Achievements::Drums,
+      bh::Achievements::Guitar};
 
-  constexpr auto index = static_cast<std::uint8_t>(Type);
+  constexpr auto index = std::to_underlying(Type);
 
   constexpr bool isInstrument = index < InstrumentAchievements.size();
 

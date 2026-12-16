@@ -1,6 +1,8 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <meta>
 #include <ranges>
@@ -88,7 +90,8 @@ public:
 
     for (auto type : std::meta::members_of(
              ^^Textures, std::meta::access_context::current())) {
-      if (!std::meta::is_type(type) || !std::meta::is_enum_type(type)) {
+      if (!std::meta::is_type(type) || !std::meta::is_enum_type(type) ||
+          !std::meta::has_identifier(type)) {
         continue;
       }
 
@@ -276,11 +279,13 @@ public:
     const auto &texture = get().m_textures[Textures::getOffset<Texture_t>()];
     if (!::IsTextureValid(texture))
       return;
-    const ::Vector2 position = bh::scaledSize(::Vector2{destination.x, destination.y});
+    const ::Vector2 position =
+        bh::scaledSize(::Vector2{destination.x, destination.y});
     const ::Vector2 size =
         bh::scaledSize(::Vector2{destination.width, destination.height});
-    ::DrawTexturePro(texture, {0, 0, float(texture.width), float(texture.height)},
-                   {position.x, position.y, size.x, size.y}, {0, 0}, 0, tint);
+    ::DrawTexturePro(texture,
+                     {0, 0, float(texture.width), float(texture.height)},
+                     {position.x, position.y, size.x, size.y}, {0, 0}, 0, tint);
   }
 
   // Draw a sprite-sheet cell at a chosen layout size.
@@ -292,11 +297,12 @@ public:
     const auto &texture = get().m_textures[Textures::getOffset<Texture_t>()];
     if (!::IsTextureValid(texture))
       return;
-    const auto position = bh::scaledSize(::Vector2{destination.x, destination.y});
+    const auto position =
+        bh::scaledSize(::Vector2{destination.x, destination.y});
     const auto size =
         bh::scaledSize(::Vector2{destination.width, destination.height});
     ::DrawTexturePro(texture, source, {position.x, position.y, size.x, size.y},
-                   {0, 0}, 0, tint);
+                     {0, 0}, 0, tint);
   }
 
   // Settings skins are rasterized at 2x. Nine-slicing keeps corners and borders
@@ -308,14 +314,15 @@ public:
     const auto &texture = get().m_textures[Textures::getOffset<Texture_t>()];
     if (!::IsTextureValid(texture))
       return;
-    const ::Vector2 position = bh::scaledSize(::Vector2{destination.x, destination.y});
+    const ::Vector2 position =
+        bh::scaledSize(::Vector2{destination.x, destination.y});
     const ::Vector2 scale = bh::scaledSize(::Vector2{.5f, .5f});
     ::rlPushMatrix();
     ::rlTranslatef(position.x, position.y, 0);
     ::rlScalef(scale.x, scale.y, 1);
     ::DrawTextureNPatch(texture, {source, 48, 48, 48, 48, ::NPATCH_NINE_PATCH},
-                      {0, 0, destination.width * 2, destination.height * 2},
-                      {0, 0}, 0, WHITE);
+                        {0, 0, destination.width * 2, destination.height * 2},
+                        {0, 0}, 0, WHITE);
     ::rlPopMatrix();
   }
 
@@ -396,8 +403,8 @@ private:
 };
 
 template <Fonts_t FontType>
-void ResourceManager::iDrawText(const std::string_view text, const ::Vector2 &pos,
-                                float fontSize,
+void ResourceManager::iDrawText(const std::string_view text,
+                                const ::Vector2 &pos, float fontSize,
                                 const ::Color &tint) const noexcept {
 
   if (text.empty() || fontSize <= 0.f) {
@@ -410,7 +417,7 @@ void ResourceManager::iDrawText(const std::string_view text, const ::Vector2 &po
   ::rlTranslatef(scaledPos.x, scaledPos.y, 0.f);
   ::rlScalef(scale.x, scale.y, 1.f);
   ::DrawTextEx(m_fonts[(std::uint8_t)FontType], terminatedText.c_str(),
-             {0.f, 0.f}, fontSize, fontSize * (5.f / 64.f), tint);
+               {0.f, 0.f}, fontSize, fontSize * (5.f / 64.f), tint);
   ::rlPopMatrix();
 }
 
@@ -424,7 +431,7 @@ float ResourceManager::iMeasureText(const std::string_view text,
   const std::string terminatedText(text);
   ::Vector2 res =
       ::MeasureTextEx(m_fonts[(std::uint8_t)FontType], terminatedText.c_str(),
-                    fontSize, fontSize * (5.f / 64.f));
+                      fontSize, fontSize * (5.f / 64.f));
 
   return res.x;
 }
@@ -436,11 +443,11 @@ void ResourceManager::iDrawImage(const ::Rectangle &rect, const ::Vector2 &pos,
 
   const ::Vector2 scaledPos = bh::scaledSize(pos);
   ::Rectangle dest{scaledPos.x, scaledPos.y,
-                 bh::scaledSize<float, bh::ScreenAxis::X>(rect.width),
-                 bh::scaledSize<float, bh::ScreenAxis::Y>(rect.height)};
+                   bh::scaledSize<float, bh::ScreenAxis::X>(rect.width),
+                   bh::scaledSize<float, bh::ScreenAxis::Y>(rect.height)};
 
   ::DrawTexturePro(m_textures[Textures::getOffset<Texture_t>()], rect, dest,
-                 {0, 0}, 0, tint);
+                   {0, 0}, 0, tint);
 }
 
 template <TextureType... Types>

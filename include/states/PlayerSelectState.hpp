@@ -1,23 +1,21 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <inplace_vector>
+#include <memory>
 #include <string>
 #include <variant>
+#include <vector>
 
 #include "core/ResourceManager.hpp"
-
 #include "gameplay/Player.hpp"
 #include "gameplay/SetList.hpp"
-
 #include "gameplay/instruments/Instrument.hpp"
-
 #include "serial/serialib.h"
 #include "serial/ControllerInput.hpp"
-
 #include "states/State.hpp"
-
 #include "ui/AnimatedBackground.hpp"
 #include "ui/Button.hpp"
 

@@ -1,10 +1,8 @@
+#include "raylib.h"
 
 #include "states/AchievementsState.hpp"
 
-#include "raylib.h"
-
 #include "core/StateStack.hpp"
-
 #include "ui/Button.hpp"
 #include "ui/Theme.hpp"
 
@@ -26,13 +24,14 @@ void bh::AchievementsState::draw() const noexcept {
     const bool unlocked = std::ranges::find(m_medals, medal) != m_medals.end();
     const float x = 60 + (i % 9) * 200.f;
     const float y = 270 + (i / 9) * 255.f;
-    bh::AchievementsManager::drawMedal(
-        medal, ::Rectangle{x + 25, y, 150, 150},
-        unlocked ? WHITE : bh::theme::Disabled);
+    bh::AchievementsManager::drawMedal(medal, ::Rectangle{x + 25, y, 150, 150},
+                                       unlocked ? WHITE : bh::theme::Disabled);
     const auto name = bh::AchievementsManager::name(medal);
-    const float width = bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, 24);
+    const float width =
+        bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, 24);
     const float size = std::min(24.f, 180.f * 24.f / std::max(1.f, width));
-    const float fitted = bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, size);
+    const float fitted =
+        bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, size);
     bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
         name, {x + (200 - fitted) / 2, y + 160}, size,
         unlocked ? bh::theme::Text : bh::theme::MutedText);
@@ -41,16 +40,18 @@ void bh::AchievementsState::draw() const noexcept {
         unlocked ? bh::theme::Highlight : bh::theme::MutedText);
     const auto position = bh::scaledSize(::Vector2{x, y});
     const auto extent = bh::scaledSize(::Vector2{200, 220});
-    if (::CheckCollisionPointRec(::GetMousePosition(),
-                               {position.x, position.y, extent.x, extent.y})) {
+    if (::CheckCollisionPointRec(::GetMousePosition(), {position.x, position.y,
+                                                        extent.x, extent.y})) {
       hint = bh::AchievementsManager::description(medal);
     }
   }
-  bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
-      hint, {100, 815}, 25, bh::theme::MutedText);
+  bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(hint, {100, 815}, 25,
+                                                      bh::theme::MutedText);
 }
 
-void bh::AchievementsState::update(float dt) noexcept { m_background.update(dt); }
+void bh::AchievementsState::update(float dt) noexcept {
+  m_background.update(dt);
+}
 
 void bh::AchievementsState::events() noexcept {
 
@@ -63,6 +64,8 @@ void bh::AchievementsState::onEnter() noexcept {
   m_medals = bh::AchievementsManager::getEarnedMedals();
 }
 
-void bh::AchievementsState::onExit() noexcept { m_menuButton.resetInteraction(); }
+void bh::AchievementsState::onExit() noexcept {
+  m_menuButton.resetInteraction();
+}
 
 } // namespace bh

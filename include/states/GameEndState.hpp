@@ -3,25 +3,24 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <iostream>
+#include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <memory>
 #include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "raylib.h"
 
 #include "core/StateStack.hpp"
-
 #include "gameplay/Player.hpp"
 #include "gameplay/SetList.hpp"
-
 #include "states/GameState.hpp"
 #include "states/MainMenuState.hpp"
 #include "states/State.hpp"
-
 #include "ui/AnimatedBackground.hpp"
 #include "ui/Button.hpp"
 #include "ui/Theme.hpp"
@@ -39,7 +38,8 @@ public:
       bool allSongsCompleted = true) noexcept
       : bh::State(stack), m_players(std::move(players)),
         m_setList(std::move(setList)), m_completedSongs(completedSongs),
-        m_allSongsCompleted(allSongsCompleted), m_nextSongName([this] -> std::string {
+        m_allSongsCompleted(allSongsCompleted),
+        m_nextSongName([this] -> std::string {
           if (m_setList.empty()) {
             return "";
           }
@@ -62,8 +62,9 @@ public:
           static constexpr std::array<std::string_view, 3> Difficulties{
               "Easy", "Medium", "Hard"};
 
-          for (std::uint8_t i{}; i < Difficulties.size(); ++i) {
-            if (difficulty == Difficulties[i]) {
+          for (auto &&[i, difficultyName] :
+               std::views::as_const(Difficulties) | std::views::enumerate) {
+            if (difficulty == difficultyName) {
               return i + 1;
             }
           }
@@ -85,8 +86,9 @@ public:
 
 private:
   std::vector<bh::ResourceManager::TextureHandle> m_textures =
-      bh::ResourceManager::acquireTextures<bh::Textures::UI, bh::Textures::SongInfo,
-                                       bh::Textures::Achievements>();
+      bh::ResourceManager::acquireTextures<bh::Textures::UI,
+                                           bh::Textures::SongInfo,
+                                           bh::Textures::Achievements>();
   bh::AnimatedBackground m_background;
   std::array<std::unique_ptr<bh::PlayerBase>, PlayerCount> m_players;
   bh::SetList m_setList;
@@ -99,13 +101,13 @@ private:
   bh::Button m_playButton{{.x = 30, .y = 430}, {0, 700, 460, 100}, "Next Song"};
 
   bh::Button m_quitButton{{.x = 30, .y = 670},
-                      {.x = 0, .y = 700, .width = 460, .height = 100},
-                      "Quit"};
-  bh::Button m_mainMenuButton{{.x = 30, .y = 550},
                           {.x = 0, .y = 700, .width = 460, .height = 100},
-                          "Main Menu"};
+                          "Quit"};
+  bh::Button m_mainMenuButton{{.x = 30, .y = 550},
+                              {.x = 0, .y = 700, .width = 460, .height = 100},
+                              "Main Menu"};
   std::string m_nextSongName;
-  std::uint8_t m_nextDifficulty;
+  std::uint8_t m_nextDifficulty{};
 
   static constexpr float NextSongDelay = 3.f;
   float m_delay{};
@@ -132,20 +134,23 @@ void GameEndState<PlayerCount>::draw() const noexcept {
   bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
       newCount, {1850 - newWidth, 162}, 24, bh::theme::Highlight);
 
-  for (std::size_t i = 0; i < m_players.size(); ++i) {
+  for (auto &&[i, player] :
+       std::views::as_const(m_players) | std::views::enumerate) {
     const float x = 610 + i * (1240.f / PlayerCount);
-    const auto &player = m_players[i];
     bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
         "PLAYER " + std::to_string(i + 1), {x, 225}, 22, bh::theme::Primary);
-    const auto percent = static_cast<int>(std::round(player->getCompletion() * 100));
-    const std::string result = std::to_string(player->getHitNoteCount()) + " / " +
-                              std::to_string(player->getLoadedNoteCount()) +
-                              " hits  (" + std::to_string(percent) + "%)";
-    const float width = bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(result, 24);
+    const auto percent =
+        static_cast<int>(std::round(player->getCompletion() * 100));
+    const std::string result = std::to_string(player->getHitNoteCount()) +
+                               " / " +
+                               std::to_string(player->getLoadedNoteCount()) +
+                               " hits  (" + std::to_string(percent) + "%)";
+    const float width =
+        bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(result, 24);
     const float size = std::min(24.f, (1240.f / PlayerCount - 20) * 24.f /
-                                        std::max(1.f, width));
-    bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
-        result, {x, 260}, size, bh::theme::Text);
+                                          std::max(1.f, width));
+    bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(result, {x, 260}, size,
+                                                        bh::theme::Text);
   }
 
   std::string_view hint = "Hover over a medal to see its unlock requirement.";
@@ -154,15 +159,17 @@ void GameEndState<PlayerCount>::draw() const noexcept {
         "No achievements earned", {610, 365}, 32, bh::theme::MutedText);
     hint = "Complete a nonempty chart to earn song achievements.";
   }
-  for (std::size_t i = 0; i < m_earnedMedals.size(); ++i) {
-    const auto medal = m_earnedMedals[i];
+  for (auto &&[i, medal] :
+       std::views::as_const(m_earnedMedals) | std::views::enumerate) {
     const float x = 610 + (i % 5) * 248.f;
     const float y = 335 + (i / 5) * 148.f;
     bh::AchievementsManager::drawMedal(medal, ::Rectangle{x + 70, y, 100, 100});
     const auto name = bh::AchievementsManager::name(medal);
-    const float width = bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, 24);
+    const float width =
+        bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, 24);
     const float size = std::min(24.f, 228.f * 24.f / std::max(1.f, width));
-    const float fitted = bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, size);
+    const float fitted =
+        bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(name, size);
     bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
         name, {x + (240 - fitted) / 2, y + 105}, size, bh::theme::Text);
     if (std::ranges::find(m_newMedals, medal) != m_newMedals.end()) {
@@ -171,13 +178,13 @@ void GameEndState<PlayerCount>::draw() const noexcept {
     }
     const auto position = bh::scaledSize(::Vector2{x, y});
     const auto extent = bh::scaledSize(::Vector2{240, 135});
-    if (::CheckCollisionPointRec(::GetMousePosition(),
-                               {position.x, position.y, extent.x, extent.y})) {
+    if (::CheckCollisionPointRec(::GetMousePosition(), {position.x, position.y,
+                                                        extent.x, extent.y})) {
       hint = bh::AchievementsManager::description(medal);
     }
   }
-  bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
-      hint, {610, 950}, 22, bh::theme::MutedText);
+  bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(hint, {610, 950}, 22,
+                                                      bh::theme::MutedText);
 
   m_mainMenuButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
   m_quitButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
@@ -186,20 +193,21 @@ void GameEndState<PlayerCount>::draw() const noexcept {
     m_playButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
 
     const ::Rectangle row{30, 310, 360, 100};
-    bh::ResourceManager::drawSettingsSkin<bh::Textures::UI::Panel>({0, 0, 768, 384},
-                                                           row);
+    bh::ResourceManager::drawSettingsSkin<bh::Textures::UI::Panel>(
+        {0, 0, 768, 384}, row);
     // Match the song buttons' padding, vertical alignment and text fitting.
-    constexpr float padding = 20.f;
+    constexpr float Padding = 20.f;
     float fontSize = 40.f;
-    const float textWidth = bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(
-        m_nextSongName, fontSize);
-    const float availableWidth = row.width - 2.f * padding;
+    const float textWidth =
+        bh::ResourceManager::measureText<bh::Fonts_t::Buttons>(m_nextSongName,
+                                                               fontSize);
+    const float availableWidth = row.width - 2.f * Padding;
     if (textWidth > availableWidth) {
       fontSize *= availableWidth / textWidth;
     }
     bh::ResourceManager::drawText<bh::Fonts_t::Buttons>(
         m_nextSongName,
-        {row.x + padding, row.y + (row.height - fontSize) / 2.f}, fontSize,
+        {row.x + Padding, row.y + (row.height - fontSize) / 2.f}, fontSize,
         bh::theme::Text);
 
     bh::ResourceManager::drawImage<bh::Textures::SongInfo::Difficulty>(
@@ -224,11 +232,11 @@ void GameEndState<PlayerCount>::draw() const noexcept {
       const auto position = bh::scaledSize(::Vector2{710, 610});
       const auto size = bh::scaledSize(::Vector2{500, 10});
       ::DrawRectangleRounded({position.x, position.y, size.x, size.y}, 1.f, 12,
-                           bh::theme::Border);
+                             bh::theme::Border);
       if (remaining > 0.f) {
         ::DrawRectangleRounded({position.x, position.y,
-                              size.x * remaining / NextSongDelay, size.y},
-                             1.f, 12, bh::theme::Highlight);
+                                size.x * remaining / NextSongDelay, size.y},
+                               1.f, 12, bh::theme::Highlight);
       }
     }
   }
@@ -252,30 +260,27 @@ void GameEndState<PlayerCount>::update(float dt) noexcept {
     std::array<std::unique_ptr<bh::PlayerBase>, PlayerCount> newPlayers;
     std::string nextSong = m_setList.getCharts();
 
-    for (std::tuple<std::unique_ptr<bh::PlayerBase> &,
-                    std::unique_ptr<bh::PlayerBase> &>
-             player : std::ranges::views::zip(m_players, newPlayers)) {
-      std::get<1>(player) = std::get<0>(player)->changeSong(nextSong);
+    for (auto &&[player, newPlayer] : std::views::zip(m_players, newPlayers)) {
+      newPlayer = player->changeSong(nextSong);
     }
 
     std::string nextAudioDirectory = m_setList.getAudio();
     m_setList.pop();
-    m_stack.reset<bh::GameState<PlayerCount>>(std::move(newPlayers),
-                                          std::move(nextAudioDirectory),
-                                          std::move(m_setList), m_completedSongs,
-                                          m_allSongsCompleted);
+    m_stack.reset<bh::GameState<PlayerCount>>(
+        std::move(newPlayers), std::move(nextAudioDirectory),
+        std::move(m_setList), m_completedSongs, m_allSongsCompleted);
   }
 }
 
 template <std::uint8_t PlayerCount>
   requires bh::MaxPlayerAmount<PlayerCount>
 void GameEndState<PlayerCount>::events() noexcept {
-  const ::Vector2 MousePos = ::GetMousePosition();
+  const ::Vector2 mousePos = ::GetMousePosition();
 
-  const bool mainMenuClicked = m_mainMenuButton.updateInput(MousePos);
-  const bool quitClicked = m_quitButton.updateInput(MousePos);
+  const bool mainMenuClicked = m_mainMenuButton.updateInput(mousePos);
+  const bool quitClicked = m_quitButton.updateInput(mousePos);
   const bool playClicked =
-      m_playButton.updateInput(MousePos, !m_setList.empty() && !m_start);
+      m_playButton.updateInput(mousePos, !m_setList.empty() && !m_start);
 
   if (mainMenuClicked) [[unlikely]] {
     m_stack.reset<bh::MainMenuState>();

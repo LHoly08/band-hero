@@ -1,27 +1,26 @@
+#include <algorithm>
+#include <array>
 #include <bit>
 #include <charconv>
+#include <cstddef>
 #include <cstdint>
-#include <iostream>
+#include <memory>
 #include <ranges>
+#include <string>
+#include <utility>
 #include <variant>
-
-#include "states/PlayerSelectState.hpp"
 
 #include "raylib.h"
 
+#include "states/PlayerSelectState.hpp"
 #include "config/CustomInstrumentStore.hpp"
-
 #include "core/StateStack.hpp"
-
 #include "gameplay/instruments/Custom.hpp"
 #include "gameplay/instruments/Guitar.hpp"
 #include "gameplay/instruments/Instrument.hpp"
-
 #include "states/GameState.hpp"
 #include "states/MainMenuState.hpp"
-
 #include "ui/Button.hpp"
-
 #include "ui/settings/Controls.hpp"
 
 namespace bh {
@@ -87,8 +86,8 @@ void bh::PlayerSelectState::draw() const noexcept {
                           {620, 210}, 26, bh::theme::MutedText);
     m_nextButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
 
-    for (auto &&[i, choice] : std::ranges::views::enumerate(m_playerChoices) |
-                                std::ranges::views::as_const) {
+    for (auto &&[i, choice] :
+         std::views::as_const(m_playerChoices) | std::views::enumerate) {
 
       const int instrument = choice >> 1;
 
@@ -132,16 +131,16 @@ void bh::PlayerSelectState::draw() const noexcept {
     const int stage = !m_serial.isDeviceOpen() ? 0 : ready ? 2 : 1;
     unsigned int completedSteps{};
 
-    for (std::size_t i = 0; i < count; ++i)
-
-      completedSteps += m_testNotes[i].size();
+    for (const auto &notes : m_testNotes | std::views::take(count)) {
+      completedSteps += notes.size();
+    }
     bh::settings_ui::card({400, 130, 1120, 780});
     bh::settings_ui::text("SOUNDCHECK", {460, 175}, 21, bh::theme::Primary);
     bh::settings_ui::text("Test your instruments", {460, 220}, 48);
     bh::settings_ui::text("A quick check before the band takes the stage.",
                           {460, 285}, 25, bh::theme::MutedText);
-    constexpr const char *labels[]{"1  Connect", "2  Test inputs", "3  Ready"};
-    for (int i = 0; i < 3; ++i) {
+    constexpr const char *Labels[]{"1  Connect", "2  Test inputs", "3  Ready"};
+    for (std::uint8_t i = 0; i < 3; ++i) {
       const float x = 460 + i * 340.f;
       bh::settings_ui::panel({x, 345, 320, 12}, i <= stage ? bh::theme::Primary
                                                            : bh::theme::Border);
@@ -153,7 +152,7 @@ void bh::PlayerSelectState::draw() const noexcept {
       if (progress > 0)
         bh::settings_ui::panel({x, 345, 320 * progress, 12},
                                bh::theme::Highlight);
-      bh::settings_ui::text(labels[i], {x, 380}, 28,
+      bh::settings_ui::text(Labels[i], {x, 380}, 28,
                             i <= stage ? bh::theme::Text
                                        : bh::theme::MutedText);
     }
@@ -171,10 +170,10 @@ void bh::PlayerSelectState::draw() const noexcept {
           ready ? "All instruments passed"
                 : "Play three distinct notes on each instrument.",
           {460, 445}, 28, ready ? bh::theme::Highlight : bh::theme::Text);
-      constexpr const char *prompts[]{"Play the first note",
+      constexpr const char *Prompts[]{"Play the first note",
                                       "Play a different note",
                                       "Play a third distinct note", "Passed"};
-      constexpr const char *steps[]{"Note 1", "Note 2", "Note 3"};
+      constexpr const char *Steps[]{"Note 1", "Note 2", "Note 3"};
       for (std::size_t i = 0; i < count; ++i) {
         const float y = 515 + i * 76.f;
         const int step = static_cast<int>(m_testNotes[i].size());
@@ -186,15 +185,15 @@ void bh::PlayerSelectState::draw() const noexcept {
                                      : m_customInstruments[instrument - 3].name;
         bh::settings_ui::fittedText("P" + std::to_string(i + 1) + "  " + name,
                                     {460, y, 310, 28}, 26, bh::theme::Text);
-        bh::settings_ui::text(prompts[step], {460, y + 32}, 20,
+        bh::settings_ui::text(Prompts[step], {460, y + 32}, 20,
                               step == 3 ? bh::theme::Highlight
                                         : bh::theme::MutedText);
-        for (int j = 0; j < 3; ++j) {
+        for (std::uint8_t j = 0; j < 3; ++j) {
           const float x = 830 + j * 205.f;
           bh::settings_ui::panel({x, y + 4, 185, 8}, j < step
                                                          ? bh::theme::Highlight
                                                          : bh::theme::Border);
-          bh::settings_ui::text(steps[j], {x, y + 25}, 22,
+          bh::settings_ui::text(Steps[j], {x, y + 25}, 22,
                                 j < step    ? bh::theme::Highlight
                                 : j == step ? bh::theme::Text
                                             : bh::theme::Disabled);
@@ -334,7 +333,7 @@ void bh::PlayerSelectState::events() noexcept {
   if (m_stage == Stage::ChoosingInstruments) {
     const int count = 3 + static_cast<int>(m_customInstruments.size());
 
-    for (auto &&[i, choice] : std::ranges::views::enumerate(m_playerChoices)) {
+    for (auto &&[i, choice] : std::views::enumerate(m_playerChoices)) {
       const auto layout = instrumentCard(i, m_playerChoices.size());
       const int step = bh::settings_ui::clicked(layout.previous) ? -1
                        : bh::settings_ui::clicked(layout.next)   ? 1
@@ -424,8 +423,8 @@ void bh::PlayerSelectState::events() noexcept {
 
       std::string songName = m_setList.getCharts();
 
-      for (std::uint8_t i{}; i < m_playerChoices.size(); ++i) {
-        const auto &playerChoice = m_playerChoices[i];
+      for (auto &&[i, playerChoice] :
+           std::views::as_const(m_playerChoices) | std::views::enumerate) {
 
         switch (playerChoice >> 1) {
 
@@ -619,13 +618,11 @@ bh::PlayerSelectState::PlayerSelectState(bh::StateStack &stack,
     if (definition.kind == bh::CustomKind::Sections) {
       instrument.composition =
           bh::InstrumentComposition<bh::InstrumentType::Custom_1>{
-              static_cast<std::uint8_t>(definition.first),
-              static_cast<std::uint8_t>(definition.second)};
+              definition.first, definition.second};
     } else if (definition.kind == bh::CustomKind::Bits) {
       instrument.composition =
           bh::InstrumentComposition<bh::InstrumentType::Custom_2>{
-              static_cast<std::uint8_t>(definition.first),
-              static_cast<std::uint8_t>(definition.second)};
+              definition.first, definition.second};
     } else {
       const std::string stem = definition.path.stem().string();
       unsigned int number{};

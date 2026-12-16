@@ -1,10 +1,13 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <meta>
 #include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "raylib.h"
@@ -59,12 +62,13 @@ public:
     drawMedal(Medal, ::Rectangle{position.x, position.y, 200, 200});
   }
 
-  static inline void drawMedal(Achievements medal, const ::Rectangle &destination,
+  static inline void drawMedal(Achievements medal,
+                               const ::Rectangle &destination,
                                ::Color tint = WHITE) noexcept {
     // Preserve the saved enum IDs; the sprite sheet uses a different order.
     static constexpr std::array<std::uint8_t, MedalCount> Cells{
         0, 2, 1, 3, 4, 5, 6, 7, 13, 8, 9, 10, 11, 12, 14, 15, 16, 17};
-    const auto value = static_cast<std::uint8_t>(medal);
+    const auto value = std::to_underlying(medal);
     if (value >= Cells.size()) {
       return;
     }

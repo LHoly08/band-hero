@@ -1,14 +1,13 @@
-
 #include <array>
-
-#include "states/GuidesState.hpp"
+#include <string_view>
+#include <utility>
 
 #include "raylib.h"
 
+#include "states/GuidesState.hpp"
+
 #include "core/StateStack.hpp"
-
 #include "states/MainMenuState.hpp"
-
 #include "ui/Button.hpp"
 
 namespace bh {
@@ -24,12 +23,12 @@ void bh::GuidesState::draw() const noexcept {
 void bh::GuidesState::update(float dt) noexcept { m_background.update(dt); }
 
 void bh::GuidesState::events() noexcept {
-  const ::Vector2 MousePos = ::GetMousePosition();
+  const ::Vector2 mousePos = ::GetMousePosition();
 
-  const bool mainMenuClicked = m_mainMenuButton.updateInput(MousePos);
-  const bool firstClicked = m_firstGuideButton.updateInput(MousePos);
-  const bool secondClicked = m_secondGuideButton.updateInput(MousePos);
-  const bool thirdClicked = m_thirdGuideButton.updateInput(MousePos);
+  const bool mainMenuClicked = m_mainMenuButton.updateInput(mousePos);
+  const bool firstClicked = m_firstGuideButton.updateInput(mousePos);
+  const bool secondClicked = m_secondGuideButton.updateInput(mousePos);
+  const bool thirdClicked = m_thirdGuideButton.updateInput(mousePos);
 
   if (mainMenuClicked) [[unlikely]] {
     m_stack.pop();
@@ -48,23 +47,23 @@ void bh::GuidesState::events() noexcept {
 }
 
 void bh::GuidesState::changeGuide(Guide newGuide) noexcept {
-  constexpr std::array guides{Guide::Bass, Guide::Drums, Guide::Guitar,
+  constexpr std::array Guides{Guide::Bass, Guide::Drums, Guide::Guitar,
                               Guide::Hub};
 
-  constexpr std::array<std::string_view, 4> names{"Bass Guide", "Drums Guide",
+  constexpr std::array<std::string_view, 4> Names{"Bass Guide", "Drums Guide",
                                                   "Guitar Guide", "Hub Guide"};
   const std::array buttons{&m_firstGuideButton, &m_secondGuideButton,
                            &m_thirdGuideButton};
 
   m_currentGuide = newGuide;
   std::size_t buttonIndex = 0;
-  for (const Guide guide : guides) {
+  for (const Guide guide : Guides) {
     if (guide == m_currentGuide) {
       continue;
     }
 
     m_buttonGuides[buttonIndex] = guide;
-    buttons[buttonIndex]->changeText(names[static_cast<std::size_t>(guide)]);
+    buttons[buttonIndex]->changeText(Names[std::to_underlying(guide)]);
     buttons[buttonIndex]->resetInteraction();
     ++buttonIndex;
   }

@@ -1,4 +1,6 @@
 #pragma once
+
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <fstream>
@@ -9,7 +11,6 @@
 
 #include "core/ResourceManager.hpp"
 #include "core/Scale.hpp"
-
 #include "ui/Theme.hpp"
 
 namespace bh {
@@ -39,7 +40,8 @@ public:
 
   template <::Color Tint = WHITE, bool Text = true, int FontSize = 40,
             TextAlign TextAlignement = TextAlign::Left,
-            ::Color TextColor = bh::theme::Text, bh::Fonts_t FontType = bh::Fonts_t::Buttons>
+            ::Color TextColor = bh::theme::Text,
+            bh::Fonts_t FontType = bh::Fonts_t::Buttons>
   void draw() const noexcept;
   bool updateInput(::Vector2 mousePosition, bool enabled = true) noexcept;
   void resetInteraction() noexcept;
@@ -52,7 +54,7 @@ private:
   std::string m_text;
   ::Rectangle m_rect;
   ::Vector2 m_position;
-  enum class VisualState : std::uint8_t { Normal, Hover, Pressed };
+  enum class VisualState : std::uint8_t { Normal = 0, Hover, Pressed };
   VisualState m_visualState{VisualState::Normal};
   bool m_armed{false};
 };
@@ -62,7 +64,7 @@ template <::Color Tint, bool Text, int FontSize, TextAlign TextAlignement,
 void Button::draw() const noexcept {
 
   bh::ResourceManager::drawImage<bh::Textures::UI::Buttons>(sourceRectangle(),
-                                                    m_position, Tint);
+                                                            m_position, Tint);
 
   if constexpr (Text) {
     if (m_text.empty() || m_rect.width <= 0.f || m_rect.height <= 0.f) {
@@ -73,14 +75,15 @@ void Button::draw() const noexcept {
     const float padding =
         std::min({FontSize / 2.f, size.x / 4.f, size.y / 4.f});
     float fontSize = std::min(float(FontSize), size.y - 2.f * padding);
-    float textWidth = bh::ResourceManager::measureText<FontType>(m_text, fontSize);
+    float textWidth =
+        bh::ResourceManager::measureText<FontType>(m_text, fontSize);
     const float availableWidth = size.x - 2.f * padding;
     if (textWidth > availableWidth) {
       fontSize *= availableWidth / textWidth;
       textWidth = bh::ResourceManager::measureText<FontType>(m_text, fontSize);
     }
     ::Vector2 textPos{m_position.x + padding,
-                    m_position.y + ((size.y - fontSize) / 2.f)};
+                      m_position.y + ((size.y - fontSize) / 2.f)};
     if (m_visualState == VisualState::Pressed) {
       textPos.y += 4.f;
     }
@@ -94,7 +97,8 @@ void Button::draw() const noexcept {
       textPos.x = m_position.x + size.x - (padding + textWidth);
     }
 
-    bh::ResourceManager::drawText<FontType>(m_text, textPos, fontSize, TextColor);
+    bh::ResourceManager::drawText<FontType>(m_text, textPos, fontSize,
+                                            TextColor);
   }
 }
 

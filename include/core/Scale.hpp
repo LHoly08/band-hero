@@ -26,8 +26,9 @@ inline T scaledSize(T size) noexcept {
   if constexpr (std::is_same_v<::Vector2, T>) {
 
     // Raylib drawing and mouse input both use logical screen coordinates.
-    return ::Vector2{.x = (size.x * (::GetScreenWidth() / OriginalWindowSize.x)),
-                   .y = (size.y * (::GetScreenHeight() / OriginalWindowSize.y))};
+    return ::Vector2{
+        .x = (size.x * (::GetScreenWidth() / OriginalWindowSize.x)),
+        .y = (size.y * (::GetScreenHeight() / OriginalWindowSize.y))};
 
   } else if constexpr (std::is_integral_v<T> || std::is_floating_point_v<T>) {
 

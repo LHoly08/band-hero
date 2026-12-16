@@ -2,23 +2,19 @@
 #include <fstream>
 #include <string_view>
 
-#include "core/Game.hpp"
-
 #include "raylib.h"
 
+#include "core/Game.hpp"
 #include "config/Settings.hpp"
 #include "config/DisplaySettings.hpp"
-
 #include "core/ResourceManager.hpp"
-
 #include "gameplay/instruments/Instrument.hpp"
-
 #include "states/MainMenuState.hpp"
 
 namespace bh {
 
 bh::Game::Game(const ::Vector2 &windowSize,
-           const std::string_view &&windowName) noexcept {
+               const std::string_view &&windowName) noexcept {
   ::InitWindow(windowSize.x, windowSize.y, windowName.data());
   ::InitAudioDevice();
   ::SetMasterVolume(bh::Settings::getMasterVolume() / 100.f);

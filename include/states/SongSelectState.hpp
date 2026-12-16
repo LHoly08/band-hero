@@ -1,16 +1,15 @@
 #pragma once
+
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <inplace_vector>
 #include <string>
 #include <vector>
 
 #include "core/ResourceManager.hpp"
-
 #include "gameplay/SetList.hpp"
-
 #include "states/State.hpp"
-
 #include "ui/AnimatedBackground.hpp"
 #include "ui/Button.hpp"
 
@@ -30,31 +29,32 @@ public:
 
 private:
   std::vector<bh::ResourceManager::TextureHandle> m_textures =
-      bh::ResourceManager::acquireTextures<bh::Textures::UI, bh::Textures::SongInfo>();
+      bh::ResourceManager::acquireTextures<bh::Textures::UI,
+                                           bh::Textures::SongInfo>();
   bh::AnimatedBackground m_background;
   static constexpr std::string s_SongsDir{"Songs/"};
 
   std::inplace_vector<bh::Button, 5> m_songOptions;
   bh::Button m_mainMenuButton{{.x = 30, .y = 950},
-                          {.x = 0, .y = 0, .width = 360, .height = 100},
-                          "Main Menu"};
+                              {.x = 0, .y = 0, .width = 360, .height = 100},
+                              "Main Menu"};
   bh::Button m_addSongButton{{.x = 30, .y = 830},
-                         {.x = 0, .y = 0, .width = 360, .height = 100},
-                         "Add Song"};
+                             {.x = 0, .y = 0, .width = 360, .height = 100},
+                             "Add Song"};
   bh::Button m_hardSongButton{{.x = 1530, .y = 710},
-                          {.x = 0, .y = 0, .width = 360, .height = 100},
-                          "Hard"};
+                              {.x = 0, .y = 0, .width = 360, .height = 100},
+                              "Hard"};
   bh::Button m_mediumSongButton{{.x = 1530, .y = 830},
-                            {.x = 0, .y = 0, .width = 360, .height = 100},
-                            "Medium"};
+                                {.x = 0, .y = 0, .width = 360, .height = 100},
+                                "Medium"};
   bh::Button m_easySongButton{{.x = 1530, .y = 950},
-                          {.x = 0, .y = 0, .width = 360, .height = 100},
-                          "Easy"};
+                              {.x = 0, .y = 0, .width = 360, .height = 100},
+                              "Easy"};
   bh::Button m_startButton{{.x = 1530, .y = 30},
-                       {.x = 0, .y = 0, .width = 360, .height = 100},
-                       "Start"};
+                           {.x = 0, .y = 0, .width = 360, .height = 100},
+                           "Start"};
   bh::Button m_removeButton{{.x = 1432, .y = 32},
-                        {.x = 800, .y = 300, .width = 96, .height = 96}};
+                            {.x = 800, .y = 300, .width = 96, .height = 96}};
   ::Music m_song{};
   bh::SetList m_setList{};
   std::inplace_vector<std::string, 4> m_selectedSongs;

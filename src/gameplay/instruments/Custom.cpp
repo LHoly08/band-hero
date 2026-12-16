@@ -1,5 +1,6 @@
-#include "gameplay/instruments/Custom.hpp"
+#include <cstdint>
 
+#include "gameplay/instruments/Custom.hpp"
 #include "gameplay/instruments/Instrument.hpp"
 
 namespace bh {
@@ -14,9 +15,8 @@ bool bh::Custom<bh::InstrumentType::Custom_1, bh::Difficulty::Easy>::getPlay(
       ((1 << (m_composition.NumberSections * m_composition.NumberBitsSection)) -
        1);
 
-  return Base::getPlay(playedNote,
-                       {m_composition.NumberSections,
-                        m_composition.NumberBitsSection});
+  return Base::getPlay(playedNote, {m_composition.NumberSections,
+                                    m_composition.NumberBitsSection});
 }
 
 template <>
@@ -27,19 +27,18 @@ bool bh::Custom<bh::InstrumentType::Custom_1, bh::Difficulty::Hard>::getPlay(
       ((1 << (m_composition.NumberSections * m_composition.NumberBitsSection)) -
        1);
 
-  return Base::getPlay(playedNote,
-                       {m_composition.NumberSections,
-                        m_composition.NumberBitsSection});
+  return Base::getPlay(playedNote, {m_composition.NumberSections,
+                                    m_composition.NumberBitsSection});
 }
 
 template <>
 bool bh::Custom<bh::InstrumentType::Custom_2, bh::Difficulty::Easy>::getPlay(
     std::uint32_t playedNote) noexcept {
 
-  const std::uint32_t UsedBits =
+  const std::uint32_t usedBits =
       (1 << m_composition.NumberEffectiveBitsEasy) - 1;
 
-  playedNote &= UsedBits;
+  playedNote &= usedBits;
 
   return Base::getPlay(playedNote);
 }
@@ -48,10 +47,10 @@ template <>
 bool bh::Custom<bh::InstrumentType::Custom_2, bh::Difficulty::Hard>::getPlay(
     std::uint32_t playedNote) noexcept {
 
-  const std::uint32_t UsedBits =
+  const std::uint32_t usedBits =
       (1 << m_composition.NumberEffectiveBitsHard) - 1;
 
-  playedNote &= UsedBits;
+  playedNote &= usedBits;
   return Base::getPlay(playedNote);
 }
 

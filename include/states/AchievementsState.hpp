@@ -1,9 +1,9 @@
 #pragma once
 
+#include <vector>
+
 #include "medals/AchievementsManager.hpp"
-
 #include "states/State.hpp"
-
 #include "ui/AnimatedBackground.hpp"
 #include "ui/Button.hpp"
 
@@ -22,10 +22,12 @@ public:
 
 private:
   std::vector<bh::ResourceManager::TextureHandle> m_textures =
-      bh::ResourceManager::acquireTextures<bh::Textures::UI, bh::Textures::Achievements>();
+      bh::ResourceManager::acquireTextures<bh::Textures::UI,
+                                           bh::Textures::Achievements>();
   bh::AnimatedBackground m_background;
 
   bh::Button m_menuButton{{100, 885}, {0, 0, 360, 100}, "Main Menu"};
-  std::vector<bh::Achievements> m_medals = bh::AchievementsManager::getEarnedMedals();
+  std::vector<bh::Achievements> m_medals =
+      bh::AchievementsManager::getEarnedMedals();
 };
 } // namespace bh

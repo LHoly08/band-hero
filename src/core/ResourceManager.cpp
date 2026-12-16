@@ -1,13 +1,16 @@
 #include <algorithm>
 #include <cctype>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <ranges>
+#include <string>
 #include <string_view>
-
-#include "core/ResourceManager.hpp"
+#include <utility>
 
 #include "raylib.h"
+
+#include "core/ResourceManager.hpp"
 
 namespace bh {
 bh::ResourceManager::TextureHandle::TextureHandle(std::size_t index) noexcept
@@ -15,14 +18,16 @@ bh::ResourceManager::TextureHandle::TextureHandle(std::size_t index) noexcept
   bh::ResourceManager::get().iLoadTexture(m_index);
 }
 
-bh::ResourceManager::TextureHandle::TextureHandle(const TextureHandle &other) noexcept
+bh::ResourceManager::TextureHandle::TextureHandle(
+    const TextureHandle &other) noexcept
     : m_index(other.m_index) {
   if (m_index != Empty) {
     bh::ResourceManager::get().iLoadTexture(m_index);
   }
 }
 
-bh::ResourceManager::TextureHandle::TextureHandle(TextureHandle &&other) noexcept
+bh::ResourceManager::TextureHandle::TextureHandle(
+    TextureHandle &&other) noexcept
     : m_index(std::exchange(other.m_index, Empty)) {}
 
 bh::ResourceManager::TextureHandle &
@@ -38,7 +43,8 @@ bh::ResourceManager::TextureHandle::~TextureHandle() {
 }
 
 ::Texture2D bh::ResourceManager::TextureHandle::texture() const noexcept {
-  return m_index == Empty ? ::Texture2D{} : bh::ResourceManager::get().m_textures[m_index];
+  return m_index == Empty ? ::Texture2D{}
+                          : bh::ResourceManager::get().m_textures[m_index];
 }
 
 std::string bh::ResourceManager::assetPath(std::string_view relativePath) {
@@ -61,7 +67,7 @@ bh::ResourceManager::ResourceManager()
 
     std::ranges::transform(
         fontFiles.begin(), fontFiles.end(), m_fonts.begin() + 1,
-        [](std::string_view s) -> Font {
+        [](std::string_view s) -> ::Font {
           std::string path("assets/font/");
           path.append(s).append(".TTF");
 
@@ -111,7 +117,7 @@ void bh::ResourceManager::iUnload() noexcept {
     m_textureUsers[i] = 1;
     iUnloadTexture(i);
   }
-  for (auto &f : m_fonts | std::ranges::views::drop(1)) {
+  for (auto &f : m_fonts | std::views::drop(1)) {
     if (f.texture.id != 0 && f.texture.id != ::GetFontDefault().texture.id) {
       ::UnloadFont(f);
     }

@@ -1,9 +1,7 @@
-#include "states/GamemodeState.hpp"
-
 #include "raylib.h"
 
+#include "states/GamemodeState.hpp"
 #include "core/StateStack.hpp"
-
 #include "states/BuildingState.hpp"
 #include "states/SongSelectState.hpp"
 #include "ui/Button.hpp"
@@ -22,7 +20,7 @@ void bh::GamemodeState::update(float dt) noexcept { m_background.update(dt); }
 
 void bh::GamemodeState::events() noexcept {
   const ::Vector2 mousePos = ::GetMousePosition();
-  
+
   const bool localClicked = m_localButton.updateInput(mousePos);
   const bool lanClicked = m_lanButton.updateInput(mousePos);
   const bool onlineClicked = m_onlineButton.updateInput(mousePos);

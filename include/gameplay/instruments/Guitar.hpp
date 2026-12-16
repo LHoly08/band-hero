@@ -1,13 +1,14 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
+#include <string>
+#include <utility>
 
 #include "raylib.h"
 
 #include "core/Scale.hpp"
-
 #include "config/Settings.hpp"
-
 #include "gameplay/instruments/Instrument.hpp"
 
 namespace bh {
@@ -15,17 +16,13 @@ namespace bh {
 template <bh::Difficulty Dif> struct GuitarComposition;
 
 template <> struct GuitarComposition<bh::Difficulty::Easy> {
-  enum : std::uint8_t {
-    FretBits = 5,
-    Strings = 6,
-  };
+  static constexpr std::uint8_t FretBits = 5;
+  static constexpr std::uint8_t Strings = 6;
 };
 
 template <> struct GuitarComposition<bh::Difficulty::Hard> {
-  enum : std::uint8_t {
-    FretBits = 5,
-    Strings = 6,
-  };
+  static constexpr std::uint8_t FretBits = 5;
+  static constexpr std::uint8_t Strings = 6;
 };
 
 template <bh::Difficulty Dif>
@@ -40,16 +37,15 @@ public:
   inline bool getPlay(std::uint32_t playedNote) noexcept override {
 
     playedNote &= [] consteval {
-      std::uint8_t GuitarBits = std::min(GuitarComposition<Dif>::FretBits *
-                                             GuitarComposition<Dif>::Strings,
-                                         30);
+      constexpr std::uint8_t GuitarBits = std::min(
+          GuitarComposition<Dif>::FretBits * GuitarComposition<Dif>::Strings,
+          30);
 
       return ((1 << GuitarBits) - 1);
     }();
 
-    return Base::getPlay(playedNote,
-                         {GuitarComposition<Dif>::Strings,
-                          GuitarComposition<Dif>::FretBits});
+    return Base::getPlay(playedNote, {GuitarComposition<Dif>::Strings,
+                                      GuitarComposition<Dif>::FretBits});
   }
 
   void draw(std::uint32_t startingPositionX) const noexcept override;
@@ -72,8 +68,8 @@ void Guitar<Dif>::draw(std::uint32_t startingPositionX) const noexcept {
           ((1u << GuitarComposition<Dif>::FretBits) - 1u);
 
       if (fretVal) [[unlikely]] {
-        const float posY =
-            (note.timeStamp - this->m_time) * 5 + (bh::OriginalWindowSize.y - 30);
+        const float posY = (note.timeStamp - this->m_time) * 5 +
+                           (bh::OriginalWindowSize.y - 30);
 
         this->drawNote(
             {.x = static_cast<float>(startingPositionX + fretVal * 50),

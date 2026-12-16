@@ -1,21 +1,21 @@
 #pragma once
 
-#include <lua.hpp>
-
+#include <algorithm>
 #include <cstdint>
+#include <meta>
 #include <numeric>
 #include <random>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 
+#include <lua.hpp>
 #include "lua.h"
 #include "raylib.h"
 
 #include "config/Settings.hpp"
-
 #include "core/Scale.hpp"
-
 #include "gameplay/instruments/Instrument.hpp"
 
 namespace bh {
@@ -59,10 +59,10 @@ class Custom<bh::InstrumentType::Custom_3, Dif> final
 public:
   using Base = bh::Instrument<bh::InstrumentType::Custom_3, Dif>;
 
-  explicit Custom(
-      std::uint32_t &noteCount, std::string filename,
-      std::string_view instrumentName,
-      bh::InstrumentComposition<bh::InstrumentType::Custom_3> instrumentComposition);
+  explicit Custom(std::uint32_t &noteCount, std::string filename,
+                  std::string_view instrumentName,
+                  bh::InstrumentComposition<bh::InstrumentType::Custom_3>
+                      instrumentComposition);
 
   ~Custom() override {
     if (m_lua) {
@@ -124,7 +124,8 @@ template <bh::Difficulty Dif>
 Custom<bh::InstrumentType::Custom_3, Dif>::Custom(
     std::uint32_t &noteCount, std::string filename,
     std::string_view instrumentName,
-    bh::InstrumentComposition<bh::InstrumentType::Custom_3> instrumentComposition)
+    bh::InstrumentComposition<bh::InstrumentType::Custom_3>
+        instrumentComposition)
     : Base(noteCount, std::move(filename.append(instrumentName)
                                     .append(getDifficultyString<Dif>())
                                     .append(".file"))),
@@ -183,7 +184,8 @@ void Custom<Type, Dif>::draw(std::uint32_t startingPositionX) const noexcept {
         break;
       }
       const auto bits =
-          (Dif == bh::Difficulty::Easy) * m_composition.NumberEffectiveBitsEasy +
+          (Dif == bh::Difficulty::Easy) *
+              m_composition.NumberEffectiveBitsEasy +
           (Dif == bh::Difficulty::Hard) * m_composition.NumberEffectiveBitsHard;
 
       for (std::uint8_t i{}; i < std::min<unsigned>(bits, 30); ++i) {

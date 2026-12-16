@@ -1,13 +1,14 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
+#include <string>
+#include <utility>
 
 #include "raylib.h"
 
 #include "core/Scale.hpp"
-
 #include "config/Settings.hpp"
-
 #include "gameplay/instruments/Instrument.hpp"
 
 namespace bh {
@@ -15,17 +16,13 @@ namespace bh {
 template <bh::Difficulty Dif> struct BassComposition;
 
 template <> struct BassComposition<bh::Difficulty::Easy> {
-  enum : std::uint8_t {
-    FretBits = 5,
-    Strings = 4,
-  };
+  static constexpr std::uint8_t FretBits = 5;
+  static constexpr std::uint8_t Strings = 4;
 };
 
 template <> struct BassComposition<bh::Difficulty::Hard> {
-  enum : std::uint8_t {
-    FretBits = 5,
-    Strings = 4,
-  };
+  static constexpr std::uint8_t FretBits = 5;
+  static constexpr std::uint8_t Strings = 4;
 };
 
 template <bh::Difficulty Dif>
@@ -40,15 +37,14 @@ public:
   inline bool getPlay(std::uint32_t playedNote) noexcept override {
 
     playedNote &= [] consteval {
-      std::uint8_t BassBits = std::min(
+      constexpr std::uint8_t BassBits = std::min(
           BassComposition<Dif>::FretBits * BassComposition<Dif>::Strings, 30);
 
       return ((1 << BassBits) - 1);
     }();
 
-    return Base::getPlay(playedNote,
-                         {BassComposition<Dif>::Strings,
-                          BassComposition<Dif>::FretBits});
+    return Base::getPlay(playedNote, {BassComposition<Dif>::Strings,
+                                      BassComposition<Dif>::FretBits});
   }
 
   void draw(std::uint32_t startingPositionX) const noexcept override;
@@ -70,8 +66,8 @@ void Bass<Dif>::draw(std::uint32_t startingPositionX) const noexcept {
           ((1u << BassComposition<Dif>::FretBits) - 1u);
 
       if (fretVal) [[unlikely]] {
-        const float posY =
-            (note.timeStamp - this->m_time) * 5 + (bh::OriginalWindowSize.y - 30);
+        const float posY = (note.timeStamp - this->m_time) * 5 +
+                           (bh::OriginalWindowSize.y - 30);
 
         this->drawNote(
             {.x = static_cast<float>(startingPositionX + fretVal * 50),

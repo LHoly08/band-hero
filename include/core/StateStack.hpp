@@ -28,18 +28,18 @@ public:
   template <DerivedState S, typename... Args> inline void push(Args &&...args) {
     contract_assert(m_stack.size() + 1 <= m_stack.capacity());
 
-    actions.push(
+    m_actions.push(
         {.state = std::make_unique<S>(*this, std::forward<Args>(args)...),
          .type = ActionType::Push});
   }
 
   inline void pop() {
-    actions.push({.state = nullptr, .type = ActionType::Pop});
+    m_actions.push({.state = nullptr, .type = ActionType::Pop});
   }
 
   template <DerivedState S, typename... Args>
   inline void replace(Args &&...args) {
-    actions.push(
+    m_actions.push(
         {.state = std::make_unique<S>(*this, std::forward<Args>(args)...),
          .type = ActionType::Replace});
   }
@@ -47,7 +47,7 @@ public:
   // Replace the entire stack without resuming suspended states.
   template <DerivedState S, typename... Args>
   inline void reset(Args &&...args) {
-    actions.push(
+    m_actions.push(
         {.state = std::make_unique<S>(*this, std::forward<Args>(args)...),
          .type = ActionType::Reset});
   }
@@ -85,7 +85,7 @@ private:
     std::unique_ptr<bh::State> state{nullptr};
     ActionType type{ActionType::None};
   };
-  std::queue<Action> actions;
+  std::queue<Action> m_actions;
 
 public:
   bool quit{false};

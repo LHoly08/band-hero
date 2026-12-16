@@ -1,3 +1,5 @@
+#include <utility>
+
 #include "core/StateStack.hpp"
 
 namespace bh {
@@ -10,16 +12,16 @@ void bh::StateStack::clear() noexcept {
   }
   m_stack.clear();
   // Destroy pending states too, releasing their construction-time resources.
-  while (!actions.empty()) {
-    actions.pop();
+  while (!m_actions.empty()) {
+    m_actions.pop();
   }
 }
 
 void bh::StateStack::act() noexcept {
 
-  while (!actions.empty()) {
-    Action action = std::move(actions.front());
-    actions.pop();
+  while (!m_actions.empty()) {
+    Action action = std::move(m_actions.front());
+    m_actions.pop();
 
     switch (action.type) {
 

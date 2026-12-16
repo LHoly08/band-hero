@@ -3,6 +3,7 @@
 #include <atomic>
 #include <cmath>
 #include <condition_variable>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <fstream>
@@ -10,6 +11,7 @@
 #include <limits>
 #include <meta>
 #include <mutex>
+#include <ranges>
 #include <stop_token>
 #include <string>
 #include <string_view>
@@ -168,7 +170,9 @@ public:
     m_bufferCv.notify_all();
   }
 
-  inline std::uint8_t getType() { return static_cast<std::uint8_t>(Type); }
+  [[nodiscard]] std::uint8_t getType() const noexcept {
+    return std::to_underlying(Type);
+  }
 
   inline std::uint32_t getLoadedNoteCount() const noexcept {
     return m_loadedNotes.load(std::memory_order_relaxed);
@@ -387,9 +391,9 @@ void Instrument<Type, Dif>::selectPlayable() noexcept {
 
   // Charts must be ordered by timestamp: the early-window cutoff below can
   // stop the search. Choose the closest eligible chord, retaining its progress.
-  for (std::size_t i = 0; i < m_activeBuffer.size(); ++i) {
+  for (auto &&[i, note] :
+       std::views::as_const(m_activeBuffer) | std::views::enumerate) {
 
-    const auto &note = m_activeBuffer[i];
     const double offset = note.timeStamp - m_time;
 
     if (offset >= EarlyWindow) {

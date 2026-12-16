@@ -13,13 +13,13 @@ public:
   SetList(const SetList &) = delete;
   void operator=(const SetList &) = delete;
   SetList(SetList &&other)
-      : start(std::exchange(other.start, nullptr)),
-        end(std::exchange(other.end, nullptr)) {}
+      : m_start(std::exchange(other.m_start, nullptr)),
+        m_end(std::exchange(other.m_end, nullptr)) {}
 
   SetList &operator=(SetList &&other) {
     if (this != &other) {
-      start = std::exchange(other.start, nullptr);
-      end = std::exchange(other.end, nullptr);
+      m_start = std::exchange(other.m_start, nullptr);
+      m_end = std::exchange(other.m_end, nullptr);
     }
     return *this;
   }
@@ -28,7 +28,7 @@ public:
   // Playback can consume its own queue while the song menu keeps its selection.
   [[nodiscard]] SetList clone() const {
     SetList result;
-    for (const auto *node = start.get(); node; node = node->next.get()) {
+    for (const auto *node = m_start.get(); node; node = node->next.get()) {
       result.add(std::string{node->audio}, std::string{node->charts});
     }
     return result;
@@ -37,69 +37,69 @@ public:
   inline void add(std::string &&audio, std::string &&charts) {
     auto node = std::make_unique<SetListNode>(std::move(audio),
                                               std::move(charts), nullptr);
-    if (end) {
-      end->next = std::move(node);
-      end = end->next.get();
+    if (m_end) {
+      m_end->next = std::move(node);
+      m_end = m_end->next.get();
     } else {
-      start = std::move(node);
-      end = start.get();
+      m_start = std::move(node);
+      m_end = m_start.get();
     }
   }
 
   inline std::string getAudio() {
-    if (!start) {
+    if (!m_start) {
       return {};
     }
-    return start->audio;
+    return m_start->audio;
   }
 
   inline char *getData() {
-    if (!start) {
+    if (!m_start) {
       return nullptr;
     }
-    return start->charts.data();
+    return m_start->charts.data();
   }
 
   inline std::string getCharts() {
-    if (!start) {
+    if (!m_start) {
       return {};
     }
-    return start->charts;
+    return m_start->charts;
   }
 
   inline void pop() {
-    if (!start) {
+    if (!m_start) {
       return;
     }
-    start = std::move(start->next);
+    m_start = std::move(m_start->next);
 
-    if (!start) {
-      end = nullptr;
+    if (!m_start) {
+      m_end = nullptr;
     }
   }
 
   inline void pop_back() noexcept {
-    if (!start) {
+    if (!m_start) {
       return;
     }
-    if (start.get() == end) {
+    if (m_start.get() == m_end) {
       reset();
       return;
     }
 
-    auto *previous = start.get();
-    while (previous->next.get() != end) {
+    auto *previous = m_start.get();
+    while (previous->next.get() != m_end) {
       previous = previous->next.get();
     }
-    end = previous;
-    end->next.reset();
+    m_end = previous;
+    m_end->next.reset();
   }
 
-  inline bool empty() const { return start == nullptr; }
+  [[nodiscard]] bool empty() const noexcept { return m_start == nullptr; }
 
   inline void reset() {
-    start = nullptr;
-    end = nullptr;
+    m_start = nullptr;
+    m_end = nullptr;
   }
 
 private:
@@ -109,8 +109,8 @@ private:
     std::unique_ptr<SetListNode> next{nullptr};
   };
 
-  std::unique_ptr<SetListNode> start{nullptr};
-  SetListNode *end{nullptr};
+  std::unique_ptr<SetListNode> m_start{nullptr};
+  SetListNode *m_end{nullptr};
 };
 
 } // namespace bh

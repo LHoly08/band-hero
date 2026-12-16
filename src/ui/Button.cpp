@@ -1,3 +1,5 @@
+#include <cstdint>
+
 #include "ui/Button.hpp"
 
 namespace bh {
@@ -58,13 +60,15 @@ bool bh::Button::pressed(::Vector2 mousePosition) const noexcept {
   }
   const ::Vector2 pos = bh::scaledSize(m_position);
 
-  bool insideX = (pos.x <= mousePosition.x &&
-                  mousePosition.x <
-                      pos.x + bh::scaledSize<float, bh::ScreenAxis::X>(m_rect.width));
+  bool insideX =
+      (pos.x <= mousePosition.x &&
+       mousePosition.x <
+           pos.x + bh::scaledSize<float, bh::ScreenAxis::X>(m_rect.width));
 
-  bool insideY = (pos.y <= mousePosition.y &&
-                  mousePosition.y <
-                      pos.y + bh::scaledSize<float, bh::ScreenAxis::Y>(m_rect.height));
+  bool insideY =
+      (pos.y <= mousePosition.y &&
+       mousePosition.y <
+           pos.y + bh::scaledSize<float, bh::ScreenAxis::Y>(m_rect.height));
 
   return insideX && insideY;
 }
