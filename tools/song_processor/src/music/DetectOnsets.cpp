@@ -1,12 +1,18 @@
-#include "DetectOnsets.hpp"
-#include <ranges>
-#include <tuple>
-#include "Spectrogram.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <ranges>
+#include <span>
 #include <stdexcept>
+#include <tuple>
+#include <vector>
 
-std::vector<double> detectOnsets(std::span<const float> flux, std::uint32_t sampleRate, float margin) {
+#include "music/DetectOnsets.hpp"
+#include "music/Spectrogram.hpp"
+
+std::vector<double> detectOnsets(std::span<const float> flux, std::uint32_t sampleRate,
+                                 float margin) {
 
     if (sampleRate == 0) {
         throw std::invalid_argument{"Sample rate must be positive"};
@@ -20,14 +26,11 @@ std::vector<double> detectOnsets(std::span<const float> flux, std::uint32_t samp
         return {};
     }
 
-    const double secondsPerFrame =
-        static_cast<double>(STFTHopSize) / sampleRate;
+    const double secondsPerFrame = static_cast<double>(STFTHopSize) / sampleRate;
 
-    const auto radius = static_cast<std::size_t>(
-        std::ceil(0.100 / secondsPerFrame));
+    const auto radius = static_cast<std::size_t>(std::ceil(0.100 / secondsPerFrame));
 
-    const auto minSeparation = static_cast<std::size_t>(
-        std::ceil(0.030 / secondsPerFrame));
+    const auto minSeparation = static_cast<std::size_t>(std::ceil(0.030 / secondsPerFrame));
 
     std::vector<std::size_t> selectedFrames;
 
@@ -36,11 +39,9 @@ std::vector<double> detectOnsets(std::span<const float> flux, std::uint32_t samp
             continue;
         }
 
-        const std::size_t begin =
-            frame > radius ? frame - radius : 0;
+        const std::size_t begin = frame > radius ? frame - radius : 0;
 
-        const std::size_t end =
-            frame + std::min(radius, flux.size() - 1 - frame) + 1;
+        const std::size_t end = frame + std::min(radius, flux.size() - 1 - frame) + 1;
 
         double sum = 0.0;
 
@@ -48,8 +49,7 @@ std::vector<double> detectOnsets(std::span<const float> flux, std::uint32_t samp
             sum += flux[i];
         }
 
-        const double average =
-            sum / static_cast<double>(end - begin);
+        const double average = sum / static_cast<double>(end - begin);
 
         if (flux[frame] <= average + margin) {
             continue;
@@ -73,7 +73,7 @@ std::vector<double> detectOnsets(std::span<const float> flux, std::uint32_t samp
 
     std::vector<double> onsets(selectedFrames.size());
 
-    for (auto &&[frame, time] : std::ranges::views::zip(selectedFrames, onsets)) {
+    for (auto &&[frame, time] : std::views::zip(selectedFrames, onsets)) {
         time = static_cast<double>(frame) * STFTHopSize / sampleRate;
     }
 

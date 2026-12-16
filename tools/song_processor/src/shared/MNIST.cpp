@@ -1,18 +1,18 @@
-#include "MNIST.hpp"
-
 #include <bit>
+#include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <utility>
+#include <vector>
 
-std::uint32_t readU32(std::ifstream& file)
-{
+#include "shared/MNIST.hpp"
+
+std::uint32_t readU32(std::ifstream& file) {
     std::uint32_t value{};
 
-    file.read(
-        reinterpret_cast<char*>(&value),
-        sizeof(value)
-    );
+    file.read(reinterpret_cast<char*>(&value), sizeof(value));
 
     if constexpr (std::endian::native == std::endian::little) {
         return std::byteswap(value);
@@ -21,10 +21,7 @@ std::uint32_t readU32(std::ifstream& file)
     }
 }
 
-MNIST loadMNIST(
-    const std::filesystem::path& imagesPath,
-    const std::filesystem::path& labelsPath)
-{
+MNIST loadMNIST(const std::filesystem::path& imagesPath, const std::filesystem::path& labelsPath) {
     std::ifstream imageFile{imagesPath, std::ios::binary};
     std::ifstream labelFile{labelsPath, std::ios::binary};
 
@@ -52,68 +49,44 @@ MNIST loadMNIST(
         throw std::runtime_error{"Image/label count mismatch"};
     }
 
-    Tensor images{
-        imageCount,
-        rows * cols
-    };
+    nn::cpu::Tensor images{imageCount, rows * cols};
 
     std::vector<std::size_t> labels(imageCount);
-    
+
     for (std::size_t image{}; image < imageCount; ++image) {
         for (std::size_t pixel{}; pixel < rows * cols; ++pixel) {
 
             std::uint8_t value;
-            imageFile.read(
-                reinterpret_cast<char*>(&value),
-                sizeof(value)
-            );
+            imageFile.read(reinterpret_cast<char*>(&value), sizeof(value));
 
-            images(image, pixel) =
-                static_cast<float>(value) / 255.0f;
+            images(image, pixel) = static_cast<float>(value) / 255.0f;
         }
     }
 
     for (std::size_t i{}; i < labelCount; ++i) {
         std::uint8_t label;
 
-        labelFile.read(
-            reinterpret_cast<char*>(&label),
-            sizeof(label)
-        );
+        labelFile.read(reinterpret_cast<char*>(&label), sizeof(label));
 
         labels[i] = label;
     }
 
-    return {
-        std::move(images),
-        std::move(labels)
-    };
+    return {std::move(images), std::move(labels)};
 }
 
-Tensor getBatch(
-    const Tensor& dataset,
-    std::size_t offset,
-    std::size_t count)
-{
-    Tensor batch{count, dataset.cols()};
+nn::cpu::Tensor getBatch(const nn::cpu::Tensor& dataset, std::size_t offset, std::size_t count) {
+    nn::cpu::Tensor batch{count, dataset.cols()};
 
     for (std::size_t row{}; row < count; ++row) {
         for (std::size_t col{}; col < dataset.cols(); ++col) {
-            batch(row, col) =
-                dataset(offset + row, col);
+            batch(row, col) = dataset(offset + row, col);
         }
     }
 
     return batch;
 }
 
-std::vector<std::size_t> getLabels(
-    const std::vector<std::size_t>& labels,
-    std::size_t offset,
-    std::size_t count)
-{
-    return {
-        labels.begin() + offset,
-        labels.begin() + offset + count
-    };
+std::vector<std::size_t> getLabels(const std::vector<std::size_t>& labels, std::size_t offset,
+                                   std::size_t count) {
+    return {labels.begin() + offset, labels.begin() + offset + count};
 }

@@ -1,5 +1,7 @@
 #pragma once
 
-#include "Tensor.hpp"
+#include <vector>
 
-std::vector<float> spectralFlux(const Tensor& spectrogram, bool useLogCompression = true);
+#include "CPU/Tensor.hpp"
+
+std::vector<float> spectralFlux(const nn::cpu::Tensor& spectrogram, bool useLogCompression = true);

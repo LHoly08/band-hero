@@ -1,0 +1,17 @@
+#version 450
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 0, std430) buffer Layer { float data[]; };
+layout(push_constant) uniform Shape { uint rows, inputs, outputs, relu; };
+void main() {
+    uint col = gl_GlobalInvocationID.x;
+    uint row = gl_GlobalInvocationID.y;
+    if (row >= rows || col >= outputs) return;
+    uint weights = rows * inputs;
+    uint bias = weights + inputs * outputs;
+    uint result = bias + outputs;
+    float sum = 0.0;
+    for (uint k = 0; k < inputs; ++k)
+        sum += data[row * inputs + k] * data[weights + k * outputs + col];
+    sum += data[bias + col];
+    data[result + row * outputs + col] = relu != 0 ? max(sum, 0.0) : sum;
+}

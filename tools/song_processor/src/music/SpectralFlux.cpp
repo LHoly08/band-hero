@@ -1,26 +1,17 @@
-#include "SpectralFlux.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <vector>
 
-std::vector<float> spectralFlux(
-    const Tensor& spectrogram,
-    bool useLogCompression)
-{
+#include "music/SpectralFlux.hpp"
+
+std::vector<float> spectralFlux(const nn::cpu::Tensor& spectrogram, bool useLogCompression) {
     std::vector<float> flux(spectrogram.rows(), 0.0f);
 
-    for (std::size_t frame{1};
-         frame < spectrogram.rows();
-         ++frame)
-    {
+    for (std::size_t frame{1}; frame < spectrogram.rows(); ++frame) {
         float sum{};
 
-        for (std::size_t bin{};
-             bin < spectrogram.cols();
-             ++bin)
-        {
+        for (std::size_t bin{}; bin < spectrogram.cols(); ++bin) {
             float current = spectrogram(frame, bin);
             float previous = spectrogram(frame - 1, bin);
 

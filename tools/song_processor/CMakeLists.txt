@@ -1,28 +1,47 @@
 cmake_minimum_required(VERSION 3.31)
 project(BandHeroSongProcessor LANGUAGES C CXX)
 
-option(SONG_PROCESSOR_ENABLE_CUDA "Build CUDA neural network commands" ON)
+option(SONG_PROCESSOR_ENABLE_CUDA "Build CudaNetwork and CUDA commands" OFF)
+option(SONG_PROCESSOR_ENABLE_VULKAN "Build VulkanNetwork from src/VULKAN" OFF)
 
 if(SONG_PROCESSOR_ENABLE_CUDA)
     enable_language(CUDA)
     find_package(CUDAToolkit REQUIRED)
 endif()
 
-set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-freflection>")
+
+function(add_network_library target output_name)
+    add_library(${target} SHARED ${ARGN})
+    target_include_directories(${target} PUBLIC include include/shared)
+    set_target_properties(${target} PROPERTIES
+        OUTPUT_NAME "${output_name}"
+        PREFIX ""
+        BUILD_RPATH_USE_ORIGIN ON
+        CXX_VISIBILITY_PRESET hidden
+        CUDA_VISIBILITY_PRESET hidden
+        VISIBILITY_INLINES_HIDDEN ON
+    )
+endfunction()
 
 add_library(song_processor_cpu_nn STATIC
-    src/CPU-NN/CrossEntropy.cpp
-    src/CPU-NN/Linear.cpp
-    src/CPU-NN/Matmul.cpp
-    src/CPU-NN/ReLU.cpp
-    src/CPU-NN/Softmax.cpp
-    src/CPU-NN/Tensor.cpp
-    src/CPU-NN/Transpose.cpp
+    src/CPU/CrossEntropy.cpp
+    src/CPU/Linear.cpp
+    src/CPU/Matmul.cpp
+    src/CPU/ReLU.cpp
+    src/CPU/Softmax.cpp
+    src/CPU/Tensor.cpp
+    src/CPU/Transpose.cpp
     src/shared/MNIST.cpp
 )
-target_include_directories(song_processor_cpu_nn PUBLIC include/CPU-NN include/shared)
+
+find_package(Threads REQUIRED)
+target_link_libraries(song_processor_cpu_nn PRIVATE Threads::Threads)
+target_include_directories(song_processor_cpu_nn PUBLIC include include/shared)
+set_target_properties(song_processor_cpu_nn PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_library(song_processor_kissfft STATIC
     third_party/kissfft/kiss_fft.c
@@ -50,33 +69,45 @@ target_include_directories(song_processor_music
 )
 target_link_libraries(song_processor_music PUBLIC song_processor_cpu_nn PRIVATE song_processor_kissfft)
 
-add_executable(song_processor src/main.cpp)
-target_link_libraries(song_processor PRIVATE song_processor_music)
+add_executable(song_processor src/main.cpp src/shared/NetworkRuntime.cpp)
+target_link_libraries(song_processor PRIVATE song_processor_music ${CMAKE_DL_LIBS})
 
 set(song_processor_cpp_targets song_processor song_processor_cpu_nn song_processor_music)
 
 if(SONG_PROCESSOR_ENABLE_CUDA)
-    add_library(song_processor_cuda_nn STATIC
-        src/CUDA-NN/CrossEntropyCuda.cu
-        src/CUDA-NN/LinearCuda.cu
-        src/CUDA-NN/MatmulCuda.cu
-        src/CUDA-NN/MnistCommands.cpp
-        src/CUDA-NN/ModelCuda.cu
-        src/CUDA-NN/ReLUCuda.cu
-        src/CUDA-NN/SoftmaxCuda.cu
-        src/CUDA-NN/TensorCuda.cpp
-        src/CUDA-NN/TransposeCuda.cu
+    add_network_library(song_processor_cuda_nn CudaNetwork
+        src/CUDA/Plugin.cpp
+        src/CUDA/CrossEntropy.cu
+        src/CUDA/Linear.cu
+        src/CUDA/Matmul.cu
+        src/CUDA/MnistCommands.cpp
+        src/CUDA/Model.cu
+        src/CUDA/ReLU.cu
+        src/CUDA/Softmax.cu
+        src/CUDA/Tensor.cu
+        src/CUDA/Transpose.cu
     )
     set_target_properties(song_processor_cuda_nn PROPERTIES
+        CUDA_RUNTIME_LIBRARY Shared
         CUDA_STANDARD 20
         CUDA_STANDARD_REQUIRED ON
         CUDA_EXTENSIONS OFF
     )
-    target_include_directories(song_processor_cuda_nn PUBLIC include/CUDA-NN)
-    target_link_libraries(song_processor_cuda_nn PUBLIC song_processor_cpu_nn CUDA::cudart)
-    target_compile_definitions(song_processor PRIVATE SONG_PROCESSOR_ENABLE_CUDA)
-    target_link_libraries(song_processor PRIVATE song_processor_cuda_nn)
+    target_link_libraries(song_processor_cuda_nn PRIVATE song_processor_cpu_nn CUDA::cudart)
     list(APPEND song_processor_cpp_targets song_processor_cuda_nn)
+endif()
+
+if(SONG_PROCESSOR_ENABLE_VULKAN)
+    find_package(Vulkan REQUIRED COMPONENTS glslc)
+    set(shader "${CMAKE_CURRENT_BINARY_DIR}/DenseShader.inc")
+    add_custom_command(OUTPUT "${shader}"
+        COMMAND Vulkan::glslc -mfmt=c "${CMAKE_CURRENT_SOURCE_DIR}/src/VULKAN/Dense.comp" -o "${shader}"
+        DEPENDS src/VULKAN/Dense.comp
+        VERBATIM)
+    add_network_library(song_processor_vulkan_nn VulkanNetwork src/VULKAN/Plugin.cpp "${shader}")
+    target_include_directories(song_processor_vulkan_nn PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+    target_link_libraries(song_processor_vulkan_nn PRIVATE Vulkan::Vulkan)
+    list(APPEND song_processor_cpp_targets song_processor_vulkan_nn)
 endif()
 
 foreach(target IN LISTS song_processor_cpp_targets)
@@ -92,8 +123,24 @@ if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 endif()
 
 include(CTest)
-if(BUILD_TESTING)
+if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/SpectralFluxTest.cpp")
     add_executable(song_processor_spectral_flux_test tests/SpectralFluxTest.cpp)
     target_link_libraries(song_processor_spectral_flux_test PRIVATE song_processor_music)
     add_test(NAME song_processor_spectral_flux COMMAND song_processor_spectral_flux_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(cpu_matmul_test tests/MatmulTest.cpp)
+    target_link_libraries(cpu_matmul_test PRIVATE song_processor_cpu_nn)
+    add_test(NAME cpu_matmul COMMAND cpu_matmul_test)
+
+    add_test(NAME network_cpu COMMAND song_processor check --backend cpu)
+    if(SONG_PROCESSOR_ENABLE_VULKAN)
+        add_test(NAME network_vulkan COMMAND song_processor check --backend vulkan)
+    endif()
+    if(SONG_PROCESSOR_ENABLE_CUDA)
+        add_test(NAME network_cuda COMMAND song_processor check --backend cuda)
+        set_tests_properties(network_cuda PROPERTIES
+            SKIP_REGULAR_EXPRESSION "No CUDA device available|CUDA driver version is insufficient|no CUDA-capable device")
+    endif()
 endif()

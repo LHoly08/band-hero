@@ -6,16 +6,57 @@ independently of the game.
 
 ## Build the song processor
 
-Start in `tools/song_processor`. Use CMake 3.31 or newer, Ninja, and a C++23
-compiler with `std::print`. WAV analysis runs on the CPU.
+Start in `tools/song_processor`. Use CMake 3.31 or newer, Ninja and GCC 16
+with C++26 `<simd>` and `<meta>` support. CMake enables `-freflection` for
+C++ sources. WAV analysis runs on the CPU.
 
 ```powershell
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=OFF -DBUILD_TESTING=OFF
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=OFF
 cmake --build build
 ```
 
-The build commands disable testing because the CTest target references
-`tests/SpectralFluxTest.cpp`, which is missing from this checkout.
+## Select a network backend
+
+The executable contains the CPU implementation. Both GPU plugins are
+optional and disabled by default. You can copy either plugin next to an
+existing executable built from the same version. The executable loads only
+the requested plugin, using its own directory even when run from elsewhere.
+
+| Backend | Linux | Windows | Supported operations |
+| --- | --- | --- | --- |
+| `cpu` | Built in | Built in | Dense inference, MNIST test |
+| `cuda` | `CudaNetwork.so` | `CudaNetwork.dll` | Dense inference, MNIST test and training |
+| `vulkan` | `VulkanNetwork.so` | `VulkanNetwork.dll` | Dense inference, MNIST test |
+
+For example, build both plugins on Linux with GCC 16 on PATH, CUDA 13.1,
+the Vulkan development headers, loader and `glslc`. Only NVCC uses GCC 14
+as its host compiler for C++20 CUDA sources. This example targets CUDA
+compute capability 8.6. Choose the architecture for the deployment GPU.
+
+```sh
+cmake -S . -B build-cuda -G Ninja -DCMAKE_C_COMPILER=gcc \
+  -DCMAKE_CXX_COMPILER=g++ -DCMAKE_CUDA_HOST_COMPILER=/usr/bin/g++-14 \
+  -DCMAKE_CUDA_ARCHITECTURES=86 -DSONG_PROCESSOR_ENABLE_CUDA=ON \
+  -DSONG_PROCESSOR_ENABLE_VULKAN=ON
+cmake --build build-cuda --parallel
+ctest --test-dir build-cuda --output-on-failure
+./build-cuda/song_processor check
+./build-cuda/song_processor check --backend vulkan
+./build-cuda/song_processor check --backend cuda
+```
+
+The `check` command runs a small dense layer with known output. Inference
+defaults to CPU. An unavailable requested backend produces an error.
+CUDA needs a compatible NVIDIA driver and CUDA runtime. The Vulkan plugin
+embeds its compute shader and can run on a software Vulkan implementation.
+The `flux` command uses CPU audio processing independently of the plugins.
+
+In C++, construct `NetworkRuntime runtime("vulkan")` and call
+`runtime.dense(input, weights, bias, true)` to apply a dense layer with ReLU
+to CPU tensors. Pass `false` for linear output. The versioned plugin interface
+in `include/shared/NetworkPlugin.hpp` passes host buffers across the library
+boundary. Each dense call copies data to and from the selected device.
+The separate C++26 reflection factory remains a compile-time interface.
 
 ## Split a song
 
@@ -69,17 +110,17 @@ Each run replaces two files in the working directory.
 | `flux.csv` | Frame index, window-start time in seconds, and spectral flux |
 | `onsets.csv` | Candidate drum-onset window-start times in seconds |
 
-## Run the CUDA MNIST experiment
+## Run the MNIST experiment
 
-The CUDA neural network classifies handwritten digits. The drum-onset
+The neural network classifies handwritten digits. The drum-onset
 command uses spectral flux.
 
-On Windows, open an x64 Visual Studio Developer PowerShell with Ninja and
-the CUDA Toolkit available. From `tools/song_processor`, build the CUDA
-version in a separate directory.
+For CUDA training, build the plugin with a compatible NVCC host compiler.
+The C++ targets still require GCC 16 with reflection. From
+`tools/song_processor`, use a separate build directory.
 
 ```powershell
-cmake -S . -B build-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=ON -DBUILD_TESTING=OFF
+cmake -S . -B build-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=ON
 cmake --build build-cuda
 ```
 
@@ -91,7 +132,7 @@ The `train` command also requires `train-images-idx3-ubyte` and
 and saves back to `mnist.lhnn`.
 
 ```powershell
-.\build-cuda\song_processor.exe test
+.\build-cuda\song_processor.exe test --backend cuda
 .\build-cuda\song_processor.exe train
 ```
 
@@ -102,13 +143,20 @@ environments, the MNIST dataset, and model checkpoints out of Git.
 
 | Directory | Contents |
 | --- | --- |
-| `src/CPU-NN/` and `include/CPU-NN/` | Host tensors, math, and CPU neural network layers |
-| `src/CUDA-NN/` and `include/CUDA-NN/` | CUDA kernels, model, and MNIST commands |
+| `src/CPU/` and `include/CPU/` | Host tensors, math, and CPU neural network layers |
+| `src/CUDA/` and `include/CUDA/` | CUDA kernels, model, and MNIST commands |
+| `src/VULKAN/` | Vulkan compute shader and inference plugin |
 | `src/shared/` and `include/shared/` | MNIST dataset loading and batching for CPU and CUDA |
 | `src/music/` and `include/music/` | WAV decoding, FFT, spectral flux, and onset detection |
 | `src/main.cpp` | Command-line entry point |
 | `python/` | Demucs stem splitter |
 | `third_party/` | FFT and WAV decoding dependencies |
+
+The backend namespaces are `nn::cpu`, `nn::cuda`, and `nn::vlk`. Include
+`CPU/Matmul.hpp` for `nn::cpu::matmul` or `CUDA/Matmul.cuh` for
+`nn::cuda::matmul`. The compile-time registry scans `^^nn` for namespaces
+containing a `Backend` type. Inside `nn::cuda`, use `std::` for the host
+standard library and `::cuda::std::` for NVIDIA's libcu++.
 
 ## Third-party code
 
