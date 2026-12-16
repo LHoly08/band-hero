@@ -28,21 +28,21 @@ public:
     return get().iGetNoteTint(index);
   }
   inline static void setNoteTint(std::uint8_t index, ::Color color) noexcept {
-    if (index < get().guitarBassColors.size()) {
+    if (index < get().m_guitarBassColors.size()) {
       color.a = 255;
-      get().guitarBassColors[index] = color;
+      get().m_guitarBassColors[index] = color;
     }
   }
   inline static const std::string &getSerialPort() noexcept {
-    return get().serialPort;
+    return get().m_serialPort;
   }
   inline static std::uint32_t getSerialBaudRate() noexcept {
-    return get().serialBaudRate;
+    return get().m_serialBaudRate;
   }
   // Enumerate device names without opening them; saved ports may be absent
   // when unplugged. Windows names include the \\.\ device namespace prefix.
   static std::vector<std::string> getAvailableSerialPorts();
-  inline static int getMasterVolume() noexcept { return get().masterVolume; }
+  inline static int getMasterVolume() noexcept { return get().m_masterVolume; }
   static void setMasterVolume(int percent) noexcept;
   static constexpr std::array<std::uint32_t, 11> supportedBaudRates{
       110, 300, 600, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200};
@@ -50,7 +50,7 @@ public:
   // Empty means no selected controller. Serial setters save immediately;
   // an existing connection is reopened by the next state's onEnter().
   inline static void setSerialPort(std::string port) {
-    get().serialPort = std::move(port);
+    get().m_serialPort = std::move(port);
     get().iSaveSettings();
   }
   // The result reports baud validation, not whether writing settings succeeded.
@@ -108,9 +108,9 @@ private:
 
   inline ::Color iGetNoteTint(std::uint8_t index) const noexcept {
     try {
-      return guitarBassColors.at(index);
+      return m_guitarBassColors.at(index);
     } catch (...) {
-      return guitarBassColors[0];
+      return m_guitarBassColors[0];
     }
   }
 
@@ -119,13 +119,13 @@ private:
   void iCreateCustomInstrument(std::string &&name, std::uint8_t n1,
                                std::uint8_t n2);
 
-  static constexpr std::string_view fileName{"settings.bin"};
+  static constexpr std::string_view FileName{"settings.bin"};
 
-  std::array<::Color, 6> guitarBassColors{RED,   ORANGE, YELLOW,
-                                        GREEN, BLUE,   PURPLE};
-  std::string serialPort;
-  std::uint32_t serialBaudRate{115200};
-  int masterVolume{100};
+  std::array<::Color, 6> m_guitarBassColors{RED,   ORANGE, YELLOW,
+                                            GREEN, BLUE,   PURPLE};
+  std::string m_serialPort;
+  std::uint32_t m_serialBaudRate{115200};
+  std::uint8_t m_masterVolume{100};
 };
 
 template <bh::InstrumentType Type>
@@ -152,9 +152,10 @@ void Settings::iCreateCustomInstrument(std::string &&name, std::uint8_t n1,
   file << "---@type string\n";
   file << "name = \"" << name << "\"\n\n";
 
-  constexpr std::string_view TypeText = []<bh::InstrumentType T> consteval -> auto {
-    static constexpr auto enumerators =
-        std::define_static_array(std::meta::enumerators_of(^^bh::InstrumentType));
+  constexpr std::string_view TypeText =
+      []<bh::InstrumentType T> consteval -> auto {
+    static constexpr auto enumerators = std::define_static_array(
+        std::meta::enumerators_of(^^bh::InstrumentType));
 
     template for (constexpr auto enumerator : enumerators) {
       if (std::meta::extract<bh::InstrumentType>(enumerator) == T) {
@@ -182,6 +183,7 @@ void Settings::iCreateCustomInstrument(std::string &&name, std::uint8_t n1,
     file << "Composition = {\n";
 
     template for (constexpr auto member : members) {
+      static_assert(std::meta::has_identifier(member));
       file << '\t' << std::meta::identifier_of(member) << " = "
            << static_cast<std::uint32_t>(composition.[:member:]) << ",\n";
     }

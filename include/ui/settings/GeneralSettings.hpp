@@ -1,6 +1,8 @@
 #pragma once
-#include <vector>
+
 #include <string>
+#include <vector>
+
 #include "ui/settings/Controls.hpp"
 
 namespace bh {
@@ -10,6 +12,7 @@ public:
   void draw() const;
   bool events();
   void reset() { m_volume.reset(); }
+
 private:
   void refreshSerialPorts();
   bh::settings_ui::Slider m_volume{{1130, 349, 530, 10}};

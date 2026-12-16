@@ -1,5 +1,8 @@
 #pragma once
+
+#include <cstddef>
 #include <string>
+
 #include "raylib.h"
 
 namespace bh::settings_ui {
@@ -13,7 +16,11 @@ public:
   const std::string &value() const { return m_text; }
   void draw() const;
   bool input();
-  void blur() { m_focused = false; m_selectAll = false; }
+  void blur() {
+    m_focused = false;
+    m_selectAll = false;
+  }
+
 private:
   void keepVisible();
   ::Rectangle m_rect;

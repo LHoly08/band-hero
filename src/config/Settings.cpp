@@ -1,13 +1,16 @@
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <ostream>
+#include <ranges>
+#include <string>
 #include <string_view>
 #include <vector>
 
 #include "config/Settings.hpp"
-
 #include "serial/serialib.h"
 
 #if defined(_WIN32)
@@ -37,10 +40,10 @@ std::vector<std::string> serialPortCandidates() {
 #if defined(__APPLE__)
     const bool isSerialPort = name.starts_with("cu.");
 #else
-    constexpr std::array prefixes{"ttyACM", "ttyUSB", "ttyS",
+    constexpr std::array Prefixes{"ttyACM", "ttyUSB", "ttyS",
                                   "ttyAMA", "ttyTHS", "rfcomm"};
     const bool isSerialPort =
-        std::ranges::any_of(prefixes, [&name](std::string_view prefix) {
+        std::ranges::any_of(Prefixes, [&name](std::string_view prefix) {
           return name.starts_with(prefix);
         });
 #endif
@@ -59,9 +62,9 @@ std::vector<std::string> serialPortCandidates() {
 bh::Settings::Settings() { iLoadSettings(); }
 
 void bh::Settings::setMasterVolume(int percent) noexcept {
-  get().masterVolume = std::clamp(percent, 0, 100);
+  get().m_masterVolume = static_cast<std::uint8_t>(std::clamp(percent, 0, 100));
   if (::IsAudioDeviceReady()) {
-    ::SetMasterVolume(get().masterVolume / 100.f);
+    ::SetMasterVolume(get().m_masterVolume / 100.f);
   }
 }
 
@@ -70,10 +73,10 @@ std::vector<std::string> bh::Settings::getAvailableSerialPorts() {
 }
 
 void bh::Settings::iDefaultSettings() noexcept {
-  guitarBassColors = {RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE};
-  serialPort.clear();
-  serialBaudRate = 115200;
-  masterVolume = 100;
+  m_guitarBassColors = {RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE};
+  m_serialPort.clear();
+  m_serialBaudRate = 115200;
+  m_masterVolume = 100;
   if (::IsAudioDeviceReady()) {
     ::SetMasterVolume(1.f);
   }
@@ -85,11 +88,11 @@ void bh::Settings::iLoadSettings() noexcept {
   // length, port bytes, uint32 LE baud rate, then optional uint8 volume
   // percent. Decode integers explicitly so this format does not depend on
   // struct padding.
-  masterVolume = 100;
+  m_masterVolume = 100;
   if (::IsAudioDeviceReady()) {
     ::SetMasterVolume(1.f);
   }
-  std::ifstream file{fileName.data(), std::ios::binary};
+  std::ifstream file{FileName.data(), std::ios::binary};
 
   if (!file) {
     iDefaultSettings();
@@ -98,7 +101,7 @@ void bh::Settings::iLoadSettings() noexcept {
     return;
   }
 
-  for (::Color &color : guitarBassColors) {
+  for (::Color &color : m_guitarBassColors) {
     std::array<unsigned char, 4> rgba{};
     if (!file.read(reinterpret_cast<char *>(rgba.data()), rgba.size())) {
       iDefaultSettings();
@@ -114,9 +117,9 @@ void bh::Settings::iLoadSettings() noexcept {
                 encodedLength.size())) {
     const std::size_t length =
         encodedLength[0] | (static_cast<std::size_t>(encodedLength[1]) << 8);
-    serialPort.resize(length);
-    if (!file.read(serialPort.data(), static_cast<std::streamsize>(length))) {
-      serialPort.clear();
+    m_serialPort.resize(length);
+    if (!file.read(m_serialPort.data(), static_cast<std::streamsize>(length))) {
+      m_serialPort.clear();
     }
   }
 
@@ -132,44 +135,43 @@ void bh::Settings::iLoadSettings() noexcept {
   }
 
   // Older files end after the baud rate; keep their volume at 100%.
-  unsigned char encodedVolume{};
+  std::uint8_t encodedVolume{};
   if (file.read(reinterpret_cast<char *>(&encodedVolume), 1) &&
       encodedVolume <= 100) {
-    masterVolume = encodedVolume;
+    m_masterVolume = encodedVolume;
   }
   if (::IsAudioDeviceReady()) {
-    ::SetMasterVolume(masterVolume / 100.f);
+    ::SetMasterVolume(m_masterVolume / 100.f);
   }
 }
 
 bool bh::Settings::iSaveSettings() noexcept {
-  std::ofstream file{fileName.data(), std::ios::binary | std::ios::trunc};
+  std::ofstream file{FileName.data(), std::ios::binary | std::ios::trunc};
   if (!file) {
     return false;
   }
 
-  for (const ::Color color : guitarBassColors) {
+  for (const ::Color color : m_guitarBassColors) {
     const std::array<unsigned char, 4> rgba{color.r, color.g, color.b, color.a};
     file.write(reinterpret_cast<const char *>(rgba.data()), rgba.size());
   }
 
-  const std::size_t length = std::min<std::size_t>(serialPort.size(), 0xffff);
+  const std::size_t length = std::min<std::size_t>(m_serialPort.size(), 0xffff);
   const std::array<unsigned char, 2> encodedLength{
       static_cast<unsigned char>(length & 0xff),
       static_cast<unsigned char>((length >> 8) & 0xff)};
   file.write(reinterpret_cast<const char *>(encodedLength.data()),
              encodedLength.size());
-  file.write(serialPort.data(), static_cast<std::streamsize>(length));
+  file.write(m_serialPort.data(), static_cast<std::streamsize>(length));
 
   const std::array<unsigned char, 4> encodedBaudRate{
-      static_cast<unsigned char>(serialBaudRate & 0xff),
-      static_cast<unsigned char>((serialBaudRate >> 8) & 0xff),
-      static_cast<unsigned char>((serialBaudRate >> 16) & 0xff),
-      static_cast<unsigned char>((serialBaudRate >> 24) & 0xff)};
+      static_cast<unsigned char>(m_serialBaudRate & 0xff),
+      static_cast<unsigned char>((m_serialBaudRate >> 8) & 0xff),
+      static_cast<unsigned char>((m_serialBaudRate >> 16) & 0xff),
+      static_cast<unsigned char>((m_serialBaudRate >> 24) & 0xff)};
   file.write(reinterpret_cast<const char *>(encodedBaudRate.data()),
              encodedBaudRate.size());
-  const auto encodedVolume = static_cast<unsigned char>(masterVolume);
-  file.write(reinterpret_cast<const char *>(&encodedVolume), 1);
+  file.write(reinterpret_cast<const char *>(&m_masterVolume), 1);
   file.close();
   return !file.fail();
 }
@@ -179,17 +181,17 @@ bool bh::Settings::iDetectSerialPort() noexcept {
   // answers. Explicit port selection in General can override the first openable
   // device.
   try {
-    serialPort.clear();
+    m_serialPort.clear();
     for (const std::string &candidate : serialPortCandidates()) {
       ::serialib device;
-      if (device.openDevice(candidate.c_str(), serialBaudRate) == 1) {
-        serialPort = candidate;
+      if (device.openDevice(candidate.c_str(), m_serialBaudRate) == 1) {
+        m_serialPort = candidate;
         device.closeDevice();
         return true;
       }
     }
   } catch (...) {
-    serialPort.clear();
+    m_serialPort.clear();
   }
   return false;
 }
@@ -198,15 +200,15 @@ bool bh::Settings::iSetSerialBaudRate(std::uint32_t baudRate) noexcept {
   if (!std::ranges::contains(supportedBaudRates, baudRate)) {
     return false;
   }
-  serialBaudRate = baudRate;
+  m_serialBaudRate = baudRate;
   return true;
 }
 
 void bh::Settings::iDefaultStartupSettings() noexcept {
   std::ofstream file(startupFile, std::ios::binary | std::ios::trunc);
 
-  constexpr std::uint16_t defaultFPS = 60;
-  file.write(reinterpret_cast<const char *>(&defaultFPS), sizeof(defaultFPS));
+  constexpr std::uint16_t DefaultFPS = 60;
+  file.write(reinterpret_cast<const char *>(&DefaultFPS), sizeof(DefaultFPS));
 
   file.close();
 }

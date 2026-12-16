@@ -1,5 +1,9 @@
 #pragma once
+
+#include <cstdint>
+#include <string>
 #include <vector>
+
 #include "config/CustomInstrumentStore.hpp"
 #include "ui/settings/Controls.hpp"
 #include "ui/settings/ScriptEditor.hpp"
@@ -16,6 +20,7 @@ public:
   void discard();
   bool deletionPending() const { return m_confirmDelete; }
   void reset();
+
 private:
   void select(int index);
   bool save();
@@ -24,8 +29,8 @@ private:
   bh::settings_ui::ScriptEditor m_script{{1020, 495, 710, 220}};
   int m_selected{-1};
   int m_page{};
-  int m_function{};
-  int m_newType{};
+  std::uint8_t m_function{};
+  std::uint8_t m_newType{};
   bh::SourceStem m_newStem{bh::SourceStem::Guitar};
   bool m_creating{};
   bool m_dirty{};

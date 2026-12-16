@@ -1,12 +1,11 @@
-#include "states/SettingsState.hpp"
+#include <cstdint>
+#include <utility>
 
+#include "states/SettingsState.hpp"
 #include "config/DisplaySettings.hpp"
 #include "config/Settings.hpp"
-
 #include "core/StateStack.hpp"
-
 #include "states/MainMenuState.hpp"
-
 #include "ui/settings/Controls.hpp"
 
 namespace bh {
@@ -21,19 +20,23 @@ void bh::SettingsState::draw() const noexcept {
   const char *descriptions[]{"Audio, display & serial controller",
                              "Create and edit your instruments",
                              "Note colors & appearance"};
-  for (int i = 0; i < 3; ++i) {
+  for (std::uint8_t i = 0; i < 3; ++i) {
     const float y = 300 + i * 110.f;
-    bh::settings_ui::choice({100, y, 360, 85}, "", static_cast<int>(m_section) == i);
-    bh::settings_ui::fittedText(sections[i], {122, y + 14, 316, 30}, 28, bh::theme::Text);
-    bh::settings_ui::fittedText(descriptions[i], {122, y + 52, 316, 23}, 19, bh::theme::MutedText);
+    bh::settings_ui::choice({100, y, 360, 85}, "",
+                            std::to_underlying(m_section) == i);
+    bh::settings_ui::fittedText(sections[i], {122, y + 14, 316, 30}, 28,
+                                bh::theme::Text);
+    bh::settings_ui::fittedText(descriptions[i], {122, y + 52, 316, 23}, 19,
+                                bh::theme::MutedText);
   }
   bh::settings_ui::panel({100, 744, 360, 1}, bh::theme::Border);
-  bh::settings_ui::text(m_section == Section::Instruments ? "INSTRUMENT EDITOR" : "AUTO-SAVE",
-       {100, 775}, 20, bh::theme::Primary);
+  bh::settings_ui::text(m_section == Section::Instruments ? "INSTRUMENT EDITOR"
+                                                          : "AUTO-SAVE",
+                        {100, 775}, 20, bh::theme::Primary);
   bh::settings_ui::fittedText(m_section == Section::Instruments
-                 ? "Leaving discards unsaved edits."
-                 : "Changes save as you go.",
-             {100, 812, 360, 30}, 24, bh::theme::MutedText);
+                                  ? "Leaving discards unsaved edits."
+                                  : "Changes save as you go.",
+                              {100, 812, 360, 30}, 24, bh::theme::MutedText);
   m_menuButton.draw<WHITE, true, 40, bh::TextAlign::Center>();
   switch (m_section) {
   case Section::General:
@@ -47,8 +50,8 @@ void bh::SettingsState::draw() const noexcept {
     break;
   }
   if (m_saveFailed)
-    bh::settings_ui::text("Could not save settings. Check folder permissions.", {620, 1005}, 24,
-         bh::theme::Error);
+    bh::settings_ui::text("Could not save settings. Check folder permissions.",
+                          {620, 1005}, 24, bh::theme::Error);
 }
 bool bh::SettingsState::commit() noexcept {
   // General/Gameplay changes are live and auto-saved. Instrument drafts have
@@ -86,8 +89,8 @@ void bh::SettingsState::events() noexcept {
     }
     return;
   }
-  for (int i = 0; i < 3; ++i) {
-    if (i != static_cast<int>(m_section) &&
+  for (std::uint8_t i = 0; i < 3; ++i) {
+    if (i != std::to_underlying(m_section) &&
         bh::settings_ui::clicked({100, 300 + i * 110.f, 360, 85}) && commit()) {
       // Only leaving the section discards drafts; clicking its active tab does
       // not. Reload from disk so returning to the editor shows saved values.
@@ -120,10 +123,12 @@ void bh::SettingsState::events() noexcept {
   // Save once a drag finishes, not for every intermediate slider value.
   if (m_dirty && !::IsMouseButtonDown(::MOUSE_BUTTON_LEFT))
     commit();
-  if (m_section != Section::Instruments && ::IsKeyPressed(::KEY_ESCAPE) && commit())
+  if (m_section != Section::Instruments && ::IsKeyPressed(::KEY_ESCAPE) &&
+      commit())
     m_stack.replace<bh::MainMenuState>();
 }
-bh::SettingsState::SettingsState(bh::StateStack &stack) noexcept : bh::State(stack) {
+bh::SettingsState::SettingsState(bh::StateStack &stack) noexcept
+    : bh::State(stack) {
   m_general.onEnter();
   m_instruments.onEnter();
 }
