@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <inplace_vector>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -12,14 +13,10 @@
 #include "raylib.h"
 
 #include "config/Settings.hpp"
-
 #include "core/ResourceManager.hpp"
-
 #include "gameplay/Player.hpp"
 #include "gameplay/SetList.hpp"
-
 #include "serial/serialib.h"
-
 #include "states/MainMenuState.hpp"
 #include "states/PauseMenuState.hpp"
 #include "states/State.hpp"
@@ -56,10 +53,10 @@ private:
   bh::SetList m_setList{};
   std::uint32_t m_completedSongs{};
   bool m_allSongsCompleted{true};
+  bool m_audioStarted{false};
 
   const float m_duration{};
   float m_time{};
-  bool m_audioStarted{false};
 };
 
 template <std::uint8_t PlayerCount>
@@ -96,12 +93,12 @@ GameState<PlayerCount>::GameState(
       "bass.wav",   "drums.wav", "guitar.wav",
       "vocals.wav", "piano.wav", "other.wav"};
 
-  for (std::uint8_t i{}; i < AudioNames.size(); ++i) {
-    if (i < playerInstruments.size() && playerInstruments[i]) {
+  for (auto &&[i, audioName] : std::views::enumerate(AudioNames)) {
+    if (std::cmp_less(i, playerInstruments.size()) && playerInstruments[i]) {
       continue;
     }
     std::string audioPath = filename;
-    audioPath.append(AudioNames[i]);
+    audioPath.append(audioName);
     auto audio = ::LoadMusicStream(audioPath.c_str());
     if (::IsMusicValid(audio)) {
       audio.looping = false;
@@ -141,10 +138,9 @@ void GameState<PlayerCount>::update(float dt) noexcept {
     for (auto &player : m_players) {
       player->update(dt);
     }
-    m_stack.push<GameEndState<PlayerCount>>(std::move(m_players),
-                                          std::move(m_setList),
-                                          m_completedSongs + 1,
-                                          m_allSongsCompleted);
+    m_stack.push<GameEndState<PlayerCount>>(
+        std::move(m_players), std::move(m_setList), m_completedSongs + 1,
+        m_allSongsCompleted);
     return;
   }
 
@@ -156,11 +152,13 @@ void GameState<PlayerCount>::update(float dt) noexcept {
     player->update(dt);
   }
 
-
   std::uint32_t packet{};
-  const int received = m_serial.readBytes(&packet, sizeof(packet), 1);
+  for (std::uint8_t i{0}; m_serial.available() >= 4 && i < 64; ++i) {
 
-  if (received == sizeof(packet)) [[likely]] {
+    if (m_serial.readBytes(&packet, sizeof(packet), 1) != sizeof(packet)) {
+      break;
+    }
+
     if constexpr (std::endian::native == std::endian::big) {
       packet = std::byteswap(packet);
     }
@@ -169,7 +167,6 @@ void GameState<PlayerCount>::update(float dt) noexcept {
       m_players[index]->play(packet >> 2);
     }
   }
-  
 }
 
 template <std::uint8_t PlayerCount>

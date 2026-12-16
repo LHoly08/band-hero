@@ -13,9 +13,12 @@ public:
                        unsigned bitsPerSection = 0) noexcept {
     state &= 0x3fffffff;
     std::uint32_t presses{};
+
     if (sections && bitsPerSection && bitsPerSection <= 30) {
+
       const auto mask = (1u << bitsPerSection) - 1;
       sections = std::min(sections, 30 / bitsPerSection);
+
       for (unsigned i = 0; i < sections; ++i) {
         const auto shift = i * bitsPerSection;
         const auto value = (state >> shift) & mask;

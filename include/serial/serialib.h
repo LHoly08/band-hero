@@ -44,7 +44,6 @@ This is a licence-free software, it can be used by anyone who try to build a bet
     #include <sys/shm.h>
     #include <termios.h>
     #include <string.h>
-    #include <iostream>
     #include <sys/time.h>
     // File control definitions
     #include <fcntl.h>
