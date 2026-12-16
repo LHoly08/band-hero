@@ -1,0 +1,12 @@
+# Strip absolute compiler and toolkit search paths from the staged copies only.
+foreach(name IN ITEMS song_processor CudaNetwork.so VulkanNetwork.so)
+    set(file "${BUNDLE}/${name}")
+    if(EXISTS "${file}")
+        file(READ_ELF "${file}" RUNPATH runpath RPATH rpath)
+        if(runpath)
+            set(rpath "${runpath}")
+        endif()
+        list(JOIN rpath ":" old)
+        file(RPATH_CHANGE FILE "${file}" OLD_RPATH "${old}" NEW_RPATH "$ORIGIN/lib")
+    endif()
+endforeach()

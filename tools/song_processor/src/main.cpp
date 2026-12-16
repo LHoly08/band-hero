@@ -16,6 +16,7 @@
 
 #include "music/Audio.hpp"
 #include "music/DetectOnsets.hpp"
+#include "music/ProcessSong.hpp"
 #include "music/Spectrogram.hpp"
 #include "music/SpectralFlux.hpp"
 #include "CPU/Tensor.hpp"
@@ -89,6 +90,7 @@ void fluxTest(const std::filesystem::path& wavPath, bool useLogCompression, floa
 
 void printUsage() {
     std::println("Usage:\n"
+                 "  song_processor process <audio-file> [--output <songs-directory>]\n"
                  "  song_processor train [--backend cuda]\n"
                  "  song_processor test [--backend cpu|cuda|vulkan]\n"
                  "  song_processor check [--backend cpu|cuda|vulkan]\n"
@@ -101,6 +103,11 @@ int main(int argc, char* argv[]) {
     try {
         if (argc >= 2) {
             const std::string_view mode{argv[1]};
+            if (mode == "process" &&
+                (argc == 3 || (argc == 5 && std::string_view(argv[3]) == "--output"))) {
+                processSong(argv[2], argc == 5 ? argv[4] : "Songs");
+                return 0;
+            }
             if (mode == "train" || mode == "test" || mode == "check") {
                 std::string_view backend = mode == "train" ? "cuda" : "cpu";
                 if (argc == 4 && std::string_view(argv[2]) == "--backend") {

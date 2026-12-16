@@ -69,7 +69,16 @@ target_include_directories(song_processor_music
 )
 target_link_libraries(song_processor_music PUBLIC song_processor_cpu_nn PRIVATE song_processor_kissfft)
 
-add_executable(song_processor src/main.cpp src/shared/NetworkRuntime.cpp)
+# Use the splitter environment when available, without requiring Python for native commands.
+find_program(SONG_PROCESSOR_PYTHON NAMES python3 python
+    HINTS "${CMAKE_CURRENT_SOURCE_DIR}/python/.venv" "${CMAKE_CURRENT_SOURCE_DIR}/.venv"
+    PATH_SUFFIXES bin Scripts)
+if(NOT SONG_PROCESSOR_PYTHON)
+    set(SONG_PROCESSOR_PYTHON "python")
+endif()
+
+add_executable(song_processor src/main.cpp src/shared/NetworkRuntime.cpp src/music/ProcessSong.cpp)
+target_compile_definitions(song_processor PRIVATE SONG_PROCESSOR_PYTHON="${SONG_PROCESSOR_PYTHON}")
 target_link_libraries(song_processor PRIVATE song_processor_music ${CMAKE_DL_LIBS})
 
 set(song_processor_cpp_targets song_processor song_processor_cpu_nn song_processor_music)
@@ -143,4 +152,24 @@ if(BUILD_TESTING)
         set_tests_properties(network_cuda PROPERTIES
             SKIP_REGULAR_EXPRESSION "No CUDA device available|CUDA driver version is insufficient|no CUDA-capable device")
     endif()
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(portable_targets song_processor)
+    foreach(plugin IN ITEMS song_processor_cuda_nn song_processor_vulkan_nn)
+        if(TARGET ${plugin})
+            list(APPEND portable_targets ${plugin})
+        endif()
+    endforeach()
+    set(portable_files)
+    foreach(target IN LISTS portable_targets)
+        set_property(TARGET ${target} APPEND PROPERTY BUILD_RPATH "$ORIGIN/lib")
+        list(APPEND portable_files "$<TARGET_FILE:${target}>")
+    endforeach()
+    add_custom_target(portable
+        COMMAND "${SONG_PROCESSOR_PYTHON}" -I "${CMAKE_CURRENT_SOURCE_DIR}/python/package_linux.py"
+                "${CMAKE_COMMAND}" "${CMAKE_CURRENT_BINARY_DIR}/portable" ${portable_files}
+        DEPENDS ${portable_targets}
+        COMMENT "Bundling the Linux song processor, Python runtime and Demucs model"
+        VERBATIM)
 endif()

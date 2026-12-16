@@ -1,8 +1,8 @@
 # Band Hero song processor
 
-Use the Python stem splitter to produce `drums.wav`, then run the C++ song
-processor to export candidate drum-onset times. The C++ tool builds
-independently of the game.
+Run `song_processor process` to separate a song into six audio stems. Use
+`song_processor flux` separately to export candidate drum-onset times.
+Chart generation is still pending. The tool builds independently of the game.
 
 ## Build the song processor
 
@@ -10,10 +10,48 @@ Start in `tools/song_processor`. Use CMake 3.31 or newer, Ninja and GCC 16
 with C++26 `<simd>` and `<meta>` support. CMake enables `-freflection` for
 C++ sources. WAV analysis runs on the CPU.
 
+Use one `build/` directory for the executable and any enabled plugins.
+For a CPU-only build, disable both plugins.
+
 ```powershell
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=OFF
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=OFF -DSONG_PROCESSOR_ENABLE_VULKAN=OFF
 cmake --build build
 ```
+
+## Copy the processor to another Linux PC
+
+Build the processor with the plugins you want. Set up the Python environment
+below and split a song once to cache the six-stem model. From
+`tools/song_processor`, run the following command.
+
+```sh
+cmake --build build --target portable --parallel
+```
+
+Copy the **entire** `build/portable/` folder to the destination and preserve
+executable permissions. Run from the directory where you want `Songs/` created.
+
+```sh
+/path/to/portable/song_processor process "/path/to/My Song.mp3"
+```
+
+The folder includes the executable, enabled plugins, GCC runtime, CUDA runtime
+when enabled, Python interpreter, standard library, splitter dependencies and
+the cached HTDemucs-6s weights. Splitting uses the bundled runtime offline.
+Leave `SONG_PROCESSOR_PYTHON` unset on the destination. No repository checkout,
+virtual environment activation or package installation is needed there.
+
+Use a compatible Linux system with the same architecture and system libraries.
+GPU use still requires compatible drivers and Vulkan needs the system loader.
+Formats outside the bundled decoder's support may require FFmpeg. Supply MNIST
+data and checkpoints separately for training or testing.
+
+The packaging target uses the CMake cache entry `SONG_PROCESSOR_PYTHON`.
+If necessary, configure again with
+`cmake -S . -B build -DSONG_PROCESSOR_PYTHON="$PWD/python/.venv/bin/python"`.
+Use a dedicated splitter environment because the package includes its installed
+dependencies. Keep user files outside `build/portable/` as it is replaced on
+each packaging run.
 
 ## Select a network backend
 
@@ -34,15 +72,15 @@ as its host compiler for C++20 CUDA sources. This example targets CUDA
 compute capability 8.6. Choose the architecture for the deployment GPU.
 
 ```sh
-cmake -S . -B build-cuda -G Ninja -DCMAKE_C_COMPILER=gcc \
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc \
   -DCMAKE_CXX_COMPILER=g++ -DCMAKE_CUDA_HOST_COMPILER=/usr/bin/g++-14 \
   -DCMAKE_CUDA_ARCHITECTURES=86 -DSONG_PROCESSOR_ENABLE_CUDA=ON \
   -DSONG_PROCESSOR_ENABLE_VULKAN=ON
-cmake --build build-cuda --parallel
-ctest --test-dir build-cuda --output-on-failure
-./build-cuda/song_processor check
-./build-cuda/song_processor check --backend vulkan
-./build-cuda/song_processor check --backend cuda
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/song_processor check
+./build/song_processor check --backend vulkan
+./build/song_processor check --backend cuda
 ```
 
 The `check` command runs a small dense layer with known output. Inference
@@ -60,20 +98,46 @@ The separate C++26 reflection factory remains a compile-time interface.
 
 ## Split a song
 
-Skip this step if you already have a drum WAV. From `tools/song_processor`,
-install the splitter in a virtual environment and pass the song name without
-its extension. The default input extension is `mp3`.
+From the repository root on Linux, run the following command after setup.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ./python
-.\.venv\Scripts\python.exe -m stem_splitter --path "D:\audio" --name "Bored"
+```sh
+./tools/song_processor/build/song_processor process "/path/to/My Song.mp3"
 ```
 
-This reads `D:\audio\Bored.mp3` and writes the stems under
-`Songs/Bored/Audio/` in the working directory. For a different input
-extension, pass `--ftype wav` or `--ftype flac`. On Linux, use
-`.venv/bin/python` for the virtual environment commands.
+On Windows, run `.\tools\song_processor\build\song_processor.exe process "D:\audio\My Song.mp3"`.
+The command writes `main.mp3` and the drums, bass, guitar, piano, vocals
+and other WAV files under `Songs/My Song/Audio/` relative to the working
+directory. Use `--output <songs-directory>` to change the parent folder.
+An existing song folder is left untouched. For example, use
+`--output ./Preview` to process a second copy.
+
+### Python setup
+
+The executable embeds the splitter source. Only `process` starts Python.
+For a regular build it needs Demucs and PyTorch installed and may
+download the six-stem model on first use. CMake looks in `python/.venv`
+and `.venv` under `tools/song_processor` before searching the system path.
+
+For a new environment on Linux, run these commands from `tools/song_processor`.
+
+```sh
+python3 -m venv python/.venv
+python/.venv/bin/python -m pip install ./python
+export SONG_PROCESSOR_PYTHON="$PWD/python/.venv/bin/python"
+```
+
+On Windows, use PowerShell in the same directory.
+
+```powershell
+python -m venv python/.venv
+.\python\.venv\Scripts\python.exe -m pip install ./python
+$env:SONG_PROCESSOR_PYTHON = (Resolve-Path .\python\.venv\Scripts\python.exe).Path
+```
+
+The `SONG_PROCESSOR_PYTHON` environment variable overrides the interpreter
+chosen at configure time. Set it if the environment moves or you install
+it after configuring. The standalone `python -m stem_splitter --name Bored`
+command remains available in that environment.
 
 On x86-64 Windows and Linux, standard CPython 3.10–3.14 installs the pinned
 PyTorch CUDA wheel. Linux requires glibc 2.28 or newer. Other platforms and
@@ -116,12 +180,13 @@ The neural network classifies handwritten digits. The drum-onset
 command uses spectral flux.
 
 For CUDA training, build the plugin with a compatible NVCC host compiler.
-The C++ targets still require GCC 16 with reflection. From
-`tools/song_processor`, use a separate build directory.
+The C++ targets still require GCC 16 with reflection. If CUDA is already
+enabled in `build/`, skip this step. Otherwise, reconfigure the same directory
+from `tools/song_processor`.
 
 ```powershell
-cmake -S . -B build-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=ON
-cmake --build build-cuda
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_CUDA=ON
+cmake --build build
 ```
 
 Run the executable from a working directory with `mnist.lhnn` and a
@@ -132,11 +197,11 @@ The `train` command also requires `train-images-idx3-ubyte` and
 and saves back to `mnist.lhnn`.
 
 ```powershell
-.\build-cuda\song_processor.exe test --backend cuda
-.\build-cuda\song_processor.exe train
+.\build\song_processor.exe test --backend cuda
+.\build\song_processor.exe train
 ```
 
-Keep local songs, generated stems and CSVs, build directories, Python
+Keep local songs, generated stems and CSVs, the build directory, Python
 environments, the MNIST dataset, and model checkpoints out of Git.
 
 ## Source layout
