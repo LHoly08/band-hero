@@ -27,6 +27,11 @@ run from the repository root to keep settings and player saves in one place.
 The current CMake project does not define automated test targets or a
 `BANDHERO_BUILD_TESTS` option.
 
+## Contributing
+
+Follow the [C++ coding style](AGENTS.md#c-coding-style) when editing the
+game or song processor.
+
 ## License
 
 Copyright (c) 2026 LHoly08. BandHero is licensed under the
