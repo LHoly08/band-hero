@@ -132,13 +132,15 @@ if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 endif()
 
 include(CTest)
-if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/SpectralFluxTest.cpp")
+if(BUILD_TESTING)
     add_executable(song_processor_spectral_flux_test tests/SpectralFluxTest.cpp)
     target_link_libraries(song_processor_spectral_flux_test PRIVATE song_processor_music)
     add_test(NAME song_processor_spectral_flux COMMAND song_processor_spectral_flux_test)
-endif()
 
-if(BUILD_TESTING)
+    add_executable(song_processor_detect_onsets_test tests/DetectOnsetsTest.cpp)
+    target_link_libraries(song_processor_detect_onsets_test PRIVATE song_processor_music)
+    add_test(NAME song_processor_detect_onsets COMMAND song_processor_detect_onsets_test)
+
     add_executable(cpu_matmul_test tests/MatmulTest.cpp)
     target_link_libraries(cpu_matmul_test PRIVATE song_processor_cpu_nn)
     add_test(NAME cpu_matmul COMMAND cpu_matmul_test)

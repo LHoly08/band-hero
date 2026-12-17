@@ -3,3 +3,5 @@
 *.lhnn
 flux.csv
 onsets.csv
+
+/artifacts/

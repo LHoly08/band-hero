@@ -165,14 +165,19 @@ LD_LIBRARY_PATH="$gcc_libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ./build/song_
 The processor averages the WAV channels
 to mono and analyzes complete 2048-sample Hann windows with a 512-sample hop.
 The default flux uses log-compressed magnitudes. `--raw` uses linear magnitudes
-and `--margin` raises the onset threshold.
+and the onset margin defaults to 5. Use `--margin` to override it.
 
 Each run replaces two files in the working directory.
 
 | File | Contents |
 | --- | --- |
 | `flux.csv` | Frame index, window-start time in seconds, and spectral flux |
-| `onsets.csv` | Candidate drum-onset window-start times in seconds |
+| `onsets.csv` | Candidate drum-onset window-center times in seconds |
+
+Onset times add half the window (1024 samples, or 23.22 ms at 44.1 kHz).
+Run the tests with `ctest --test-dir build --output-on-failure`.
+For the local 16-bit `drums.wav` audit, run `python analysis/audit_onsets.py`
+with NumPy installed. Results go to `artifacts/onset-audit/`.
 
 ## Run the MNIST experiment
 
