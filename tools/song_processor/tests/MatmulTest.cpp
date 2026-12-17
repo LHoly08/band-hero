@@ -42,6 +42,10 @@ int main() {
         !check(3, 5, 3) || !check(7, 19, 151) || !check(128, 128, 128) || !check(131, 135, 127))
         return 1;
 
+    // Cross the blocking threshold with partial K, row and SIMD blocks.
+    if (!check(515, 513, 527))
+        return 1;
+
     // Exercise every remainder after a 16-lane pack, including 10-class outputs.
     for (std::size_t cols = 1; cols <= 33; ++cols) {
         if (!check(1, 21, cols) || !check(115, 17, cols))
