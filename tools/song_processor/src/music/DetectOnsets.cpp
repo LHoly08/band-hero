@@ -74,7 +74,7 @@ std::vector<double> detectOnsets(std::span<const float> flux, std::uint32_t samp
     std::vector<double> onsets(selectedFrames.size());
 
     for (auto &&[frame, time] : std::views::zip(selectedFrames, onsets)) {
-        time = static_cast<double>(frame) * STFTHopSize / sampleRate;
+        time = (static_cast<double>(frame) * STFTHopSize + STFTFFTSize / 2.0) / sampleRate;
     }
 
     return onsets;

@@ -79,7 +79,7 @@ void fluxTest(const std::filesystem::path& wavPath, bool useLogCompression, floa
                  frameTime(maxFrame));
     std::println("Saved flux.csv (maximum flux is a diagnostic, not a detected hit).");
     std::println("Candidate onsets: {} (margin: {})", onsets.size(), margin);
-    std::println("First {} candidate window-start times:",
+    std::println("First {} candidate window-center times:",
                  std::min(onsets.size(), std::size_t{20}));
     for (std::size_t i{}; i < std::min(onsets.size(), std::size_t{20}); ++i) {
         std::println("  {:.6f}s", onsets[i]);
@@ -92,7 +92,8 @@ void printUsage() {
                  "  song_processor train [--backend cuda]\n"
                  "  song_processor test [--backend cpu|cuda|vulkan]\n"
                  "  song_processor check [--backend cpu|cuda|vulkan]\n"
-                 "  song_processor flux <wav-path> [--raw] [--margin <nonnegative-number>]");
+                 "  song_processor flux <wav-path> [--raw] [--margin <nonnegative-number>]\n"
+                 "  Default margin: {}", DefaultOnsetMargin);
 }
 
 } // namespace
@@ -130,7 +131,7 @@ int main(int argc, char* argv[]) {
             }
             if (mode == "flux" && argc >= 3) {
                 bool useLogCompression = true;
-                float margin = 0.0f;
+                float margin = DefaultOnsetMargin;
                 for (int i = 3; i < argc; ++i) {
                     const std::string_view option{argv[i]};
                     if (option == "--raw") {
