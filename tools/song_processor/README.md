@@ -18,40 +18,61 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSONG_PROCESSOR_ENABLE_
 cmake --build build
 ```
 
-## Copy the processor to another Linux PC
+## Make a portable folder or ZIP
 
-Build the processor with the plugins you want. Set up the Python environment
-below and split a song once to cache the six-stem model. From
-`tools/song_processor`, run the following command.
+Build on the destination OS and architecture. Set up the [splitter environment](#python-setup)
+before configuring CMake. Install the packaging extras with
+`python -m pip install "./python[portable]"` using that environment's Python.
+Run the regular processor on one song to cache the HTDemucs-6s model.
+Use a short build path on Windows.
+
+- Windows x64 needs MinGW GCC 16 with `objdump` and a standard CPython
+  installation. To bundle the Microsoft C++ runtime, install the Visual Studio
+  C++ redistributable files and set `VCToolsRedistDir` if outside the default
+  Visual Studio location. Otherwise install the VC++ runtime on the target PC.
+- macOS needs GCC 16 with reflection support, Xcode command line tools and
+  [delocate](https://github.com/matthew-brett/delocate) in the splitter environment.
+  If needed, select GCC explicitly with
+  `-DCMAKE_C_COMPILER=gcc-16 -DCMAKE_CXX_COMPILER=g++-16`.
+  Keep CUDA disabled. Build separately for Apple silicon and Intel. For Intel,
+  use Python 3.11 with the older PyTorch version selected by Demucs.
+- Linux needs `ldd` and a compatible target system with the same architecture
+  and system libraries.
+
+From `tools/song_processor`, choose one target after configuring the build.
 
 ```sh
 cmake --build build --target portable --parallel
+# Or build the folder and archive it as build/portable.zip
+cmake --build build --target portable-zip --parallel
 ```
 
-Copy the **entire** `build/portable/` folder to the destination and preserve
-executable permissions. Run from the directory where you want `Songs/` created.
+The target stages the executable, enabled plugins, native runtime libraries,
+Python interpreter, standard library, splitter dependencies and model weights.
+It checks the CPU backend and loads the model offline before replacing
+`build/portable/`. Keep user files outside this folder.
+
+Copy the **entire** folder or extract the ZIP, preserving executable permissions.
+Leave `SONG_PROCESSOR_PYTHON` unset on the destination. Run from the directory
+where you want `Songs/` created.
+
+```powershell
+C:\MusicTools\portable\song_processor.exe process "C:\Music\My Song.mp3"
+```
 
 ```sh
 /path/to/portable/song_processor process "/path/to/My Song.mp3"
 ```
 
-The folder includes the executable, enabled plugins, GCC runtime, CUDA runtime
-when enabled, Python interpreter, standard library, splitter dependencies and
-the cached HTDemucs-6s weights. Splitting uses the bundled runtime offline.
-Leave `SONG_PROCESSOR_PYTHON` unset on the destination. No repository checkout,
-virtual environment activation or package installation is needed there.
-
-Use a compatible Linux system with the same architecture and system libraries.
-GPU use still requires compatible drivers and Vulkan needs the system loader.
-Formats outside the bundled decoder's support may require FFmpeg. Supply MNIST
-data and checkpoints separately for training or testing.
+GPU use still requires compatible drivers. Formats outside the bundled
+decoder's support may require FFmpeg. Supply MNIST data and checkpoints
+separately for training or testing. The macOS archive is for local use and
+is not Developer ID signed or notarized.
 
 The packaging target uses the CMake cache entry `SONG_PROCESSOR_PYTHON`.
-If necessary, configure again with
-`cmake -S . -B build -DSONG_PROCESSOR_PYTHON="$PWD/python/.venv/bin/python"`.
-Use a dedicated splitter environment because the package includes its installed
-dependencies. Keep user files outside `build/portable/` as it is replaced on
-each packaging run.
+To change it, reconfigure with `-DSONG_PROCESSOR_PYTHON=<absolute-path>`
+pointing to the virtual environment's `Scripts/python.exe` on Windows or
+`bin/python` on Linux and macOS.
 
 ## Select a network backend
 
@@ -60,11 +81,11 @@ optional and disabled by default. You can copy either plugin next to an
 existing executable built from the same version. The executable loads only
 the requested plugin, using its own directory even when run from elsewhere.
 
-| Backend | Linux | Windows | Supported operations |
-| --- | --- | --- | --- |
-| `cpu` | Built in | Built in | Dense inference, MNIST test |
-| `cuda` | `CudaNetwork.so` | `CudaNetwork.dll` | Dense inference, MNIST test and training |
-| `vulkan` | `VulkanNetwork.so` | `VulkanNetwork.dll` | Dense inference, MNIST test |
+| Backend | Linux | Windows | macOS | Supported operations |
+| --- | --- | --- | --- | --- |
+| `cpu` | Built in | Built in | Built in | Dense inference, MNIST test |
+| `cuda` | `CudaNetwork.so` | `CudaNetwork.dll` | Unavailable | Dense inference, MNIST test and training |
+| `vulkan` | `VulkanNetwork.so` | `VulkanNetwork.dll` | `VulkanNetwork.dylib` | Dense inference, MNIST test |
 
 For example, build both plugins on Linux with GCC 16 on PATH, CUDA 13.1,
 the Vulkan development headers, loader and `glslc`. Only NVCC uses GCC 14
@@ -118,7 +139,7 @@ For a regular build it needs Demucs and PyTorch installed and may
 download the six-stem model on first use. CMake looks in `python/.venv`
 and `.venv` under `tools/song_processor` before searching the system path.
 
-For a new environment on Linux, run these commands from `tools/song_processor`.
+For a new environment on Linux or macOS, run these commands from `tools/song_processor`.
 
 ```sh
 python3 -m venv python/.venv
@@ -141,7 +162,7 @@ command remains available in that environment.
 
 On x86-64 Windows and Linux, standard CPython 3.10–3.14 installs the pinned
 PyTorch CUDA wheel. Linux requires glibc 2.28 or newer. Other platforms and
-Python versions use the default PyTorch dependency where available. Demucs
+Python versions use compatible PyTorch releases where available. Demucs
 uses a compatible NVIDIA GPU when PyTorch detects one and otherwise runs on
 the CPU. The pinned wheel includes its CUDA runtime.
 

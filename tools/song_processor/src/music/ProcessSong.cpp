@@ -14,6 +14,7 @@
 #endif
 
 #include "music/ProcessSong.hpp"
+#include "shared/ExecutableDirectory.hpp"
 
 namespace {
 namespace fs = std::filesystem;
@@ -29,7 +30,11 @@ void split(const fs::path& input, const fs::path& audio) {
 
     // Keep PyTorch and its native dependencies out of the C++ process.
     // Pass paths separately so filenames are never interpreted as code.
+    const auto runtime = executableDirectory() / "runtime";
 #ifdef _WIN32
+    const bool bundled = !overridden && fs::is_regular_file(runtime / "python.exe");
+    if (bundled) python = runtime / "python.exe";
+
     const auto quote = [](const std::wstring& value) {
         std::wstring result = L"\"";
         for (const auto c : value) {
@@ -42,10 +47,10 @@ void split(const fs::path& input, const fs::path& audio) {
     const auto code = quote(std::wstring(Splitter, Splitter + sizeof(Splitter) - 1));
     const auto status = _wspawnlp(_P_WAIT, interpreter.c_str(), quote(interpreter).c_str(),
                                  L"-I", L"-c", code.c_str(), quote(input.wstring()).c_str(),
-                                 quote(audio.wstring()).c_str(), nullptr);
+                                 quote(audio.wstring()).c_str(),
+                                 bundled ? quote(runtime.wstring()).c_str() : nullptr, nullptr);
     if (status == 0) return;
 #else
-    const auto runtime = fs::read_symlink("/proc/self/exe").parent_path() / "runtime";
     const bool bundled = !overridden && fs::is_directory(runtime);
     if (bundled) python = runtime / "bin/python3";
 

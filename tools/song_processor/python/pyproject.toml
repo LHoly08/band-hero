@@ -22,7 +22,17 @@ dependencies = [
     "torch @ https://download.pytorch.org/whl/cu128/torch-2.11.0%2Bcu128-cp313-cp313-manylinux_2_28_x86_64.whl ; sys_platform == 'linux' and (platform_machine == 'AMD64' or platform_machine == 'x86_64') and implementation_name == 'cpython' and python_version == '3.13'",
     "torch @ https://download.pytorch.org/whl/cu128/torch-2.11.0%2Bcu128-cp314-cp314-win_amd64.whl ; sys_platform == 'win32' and (platform_machine == 'AMD64' or platform_machine == 'x86_64') and implementation_name == 'cpython' and python_version == '3.14'",
     "torch @ https://download.pytorch.org/whl/cu128/torch-2.11.0%2Bcu128-cp314-cp314-manylinux_2_28_x86_64.whl ; sys_platform == 'linux' and (platform_machine == 'AMD64' or platform_machine == 'x86_64') and implementation_name == 'cpython' and python_version == '3.14'",
-    "torch>=2.7,<3; sys_platform != 'win32' and sys_platform != 'linux' or platform_machine != 'AMD64' and platform_machine != 'x86_64' or implementation_name != 'cpython' or python_version < '3.10' or python_version >= '3.15'",
+    # Intel macOS uses the older PyTorch series supported by Demucs.
+    "torch>=2.1,<2.3; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "torch>=2.7,<3; (sys_platform != 'darwin' or platform_machine != 'x86_64') and (sys_platform != 'win32' and sys_platform != 'linux' or platform_machine != 'AMD64' and platform_machine != 'x86_64' or implementation_name != 'cpython' or python_version < '3.10' or python_version >= '3.15')",
+]
+
+[project.optional-dependencies]
+portable = [
+    "demucs>=4.1,<5",
+    "huggingface-hub",
+    "packaging",
+    "delocate>=0.13; sys_platform == 'darwin'",
 ]
 
 [project.scripts]

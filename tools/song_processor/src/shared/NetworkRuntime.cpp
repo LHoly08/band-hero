@@ -1,41 +1,34 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <fstream>
 #include <print>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 
+#include "shared/ExecutableDirectory.hpp"
 #include "shared/NetworkRuntime.hpp"
 #include "CPU/Backend.hpp"
 #include "shared/MNIST.hpp"
 
 #ifdef _WIN32
-#define NOMINMAX
 #include <windows.h>
 #else
 #include <dlfcn.h>
 #endif
 
 namespace {
-namespace fs = std::filesystem;
 
 void* openLibrary(const std::string& name) {
+    const auto file = executableDirectory() / (name + NETWORK_PLUGIN_SUFFIX);
 #ifdef _WIN32
-    std::wstring path(32768, L'\0');
-    auto count = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
-    if (!count || count >= path.size())
-        throw std::runtime_error("Cannot locate executable");
-    path.resize(count);
-    auto file = fs::path(path).parent_path() / (name + ".dll");
     auto handle = LoadLibraryExW(
         file.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (!handle)
         throw std::system_error(GetLastError(), std::system_category(), file.string());
 #else
-    auto file = fs::read_symlink("/proc/self/exe").parent_path() / (name + ".so");
     auto handle = dlopen(file.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!handle)
         throw std::runtime_error(dlerror());
